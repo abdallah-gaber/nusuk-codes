@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "presentationEnabled": true,
-  "updatedAt": "2026-11-28T16:17:22Z",
+  "updatedAt": "2026-11-29T14:00:32Z",
   "ramadanUmrah": {
     "startsOn": "2026-11-21",
     "endsOn": "2026-11-30",
@@ -287,6 +287,16 @@
       "winnerOrdinal": 28,
       "announcementUrl": "https://x.com/MyNusuk/status/2126667089943404792",
       "verifiedAt": "2026-11-28T16:17:22Z"
+    },
+    {
+      "id": "winner-0029",
+      "displayName": "MALIKA MALIKA",
+      "country": "ID",
+      "prize": "umrah",
+      "announcedOn": "2026-11-29",
+      "winnerOrdinal": 29,
+      "announcementUrl": "https://x.com/MyNusuk/status/2127035104409141434",
+      "verifiedAt": "2026-11-29T14:00:32Z"
     }
   ]
 }
