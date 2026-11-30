@@ -54,14 +54,19 @@ describe("language URLs and preferences", () => {
   it.each(languages)("%s survives refresh/direct navigation with RTL/LTR and existing anchors", (language) => {
     const path = languagePath(language, "?ref=public", "#browser");
     expect(path).toBe("/" + language + "/?ref=public#browser");
-    expect(pathLanguage("/" + language)).toBe(language);
-    expect(pathLanguage("/" + language + "/")).toBe(language);
-    expect(detectLanguage("/" + language + "/", "ar", ["en"])).toBe(language);
+    const [saved, browser] = languages.filter((other) => other !== language);
+    for (const suffix of ["", "/", "/index.html"]) {
+      const alias = "/" + language + suffix;
+      expect(pathLanguage(alias)).toBe(language);
+      expect(detectLanguage(alias, saved, [browser])).toBe(language);
+    }
     expect(direction(language)).toBe(language === "ar" || language === "ur" ? "rtl" : "ltr");
   });
   it("ignores unsupported paths and unavailable preference storage", () => {
     expect(pathLanguage("/english/")).toBeUndefined();
     expect(pathLanguage("/en/unrelated")).toBeUndefined();
+    expect(pathLanguage("/index.html")).toBeUndefined();
+    expect(pathLanguage("/en/index.html/")).toBeUndefined();
     expect(readLanguage({ getItem() { throw new Error("blocked"); } })).toBeNull();
     expect(() => saveLanguage({ setItem() { throw new Error("quota"); } }, "id")).not.toThrow();
   });

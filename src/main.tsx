@@ -21,7 +21,7 @@ import { CodeList } from "./CodeList";
 import { OfficialAppIntro, CreatorSupport } from "./CommunityLinks";
 import { getProgress } from "./discovery";
 import { formatDate, formatSeason } from "./presentation";
-import { LocaleProvider, LanguageSelector, useLocale } from "./LocaleProvider";
+import { LocaleProvider, LanguageLinks, LanguageSelector, useLocale } from "./LocaleProvider";
 import { LocalizedError, type TranslationKey } from "./i18n";
 import { analytics, productionTracking, trackingEnvironment, sanitizedAnalyticsUrl } from "./analytics";
 import { AnalyticsPreferences, AnalyticsPreferencesLink, useAnalyticsConsent } from "./AnalyticsPreferences";
@@ -553,6 +553,7 @@ function App() {
           }}>{archived ? archive.details : t("howNav")}</a>
           <a href="#faq">{t("faqNav")}</a>
         </nav>
+        <LanguageLinks />
       </footer>
       <div className="toast" role="status">
         {notice && t(notice)}

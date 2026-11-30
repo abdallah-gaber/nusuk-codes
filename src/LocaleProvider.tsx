@@ -66,3 +66,22 @@ export function LanguageSelector() {
     </label>
   );
 }
+
+export function LanguageLinks() {
+  const { language, setLanguage, t } = useLocale();
+  return (
+    <nav className="footer-nav" aria-label={t("language")}>
+      {languages.map((lang) => (
+        <a key={lang} href={languagePath(lang)} lang={lang} dir={direction(lang)}
+          aria-current={lang === language ? "page" : undefined}
+          onClick={(event) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (lang !== language) setLanguage(lang);
+          }}>
+          {languageNames[lang]}
+        </a>
+      ))}
+    </nav>
+  );
+}

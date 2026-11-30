@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "maintenance/technical-seo": false,
       "fix/winners-resume-confetti": false,
       "ux/winners-full-rotation": false,
       "ux/winners-celebration": false,

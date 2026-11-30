@@ -16,7 +16,7 @@ export function isLanguage(value: unknown): value is Language {
   return languages.some((language) => language === value);
 }
 export function pathLanguage(path: string): Language | undefined {
-  const match = /^\/([^/]+)\/?$/.exec(path);
+  const match = /^\/([^/]+)(?:\/(?:index\.html)?)?$/.exec(path);
   return match && isLanguage(match[1]) ? match[1] : undefined;
 }
 export function detectLanguage(path: string, saved: unknown, preferred: readonly string[]): Language {
