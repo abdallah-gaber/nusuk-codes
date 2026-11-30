@@ -1,4 +1,4 @@
-/* global document, localStorage, innerWidth */
+/* global document, DOMParser, localStorage, innerWidth */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -16,9 +16,11 @@ const origin = "https://nusuk.abdallahgaber.dev";
 const root = new URL("../", import.meta.url);
 const readJson = async (file) => JSON.parse(await readFile(new URL(file, root), "utf8"));
 const { records } = await readJson("src/winners/data.json");
+const { rewrites } = await readJson("vercel.json");
 const manifest = await readJson("public/data/manifest.json");
 const { codes } = await readJson("public" + manifest.snapshotUrl);
 const historyKey = `nusuk:history:${manifest.season}:v1`;
+const languageKey = "nusuk:language:v1";
 const consentKey = "nusuk:analytics-consent:v1";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
 const localeMatrix = {
@@ -28,6 +30,7 @@ const localeMatrix = {
   ur: ["ur-PK", "rtl", "نسک چیلنج 2026 اختتام پذیر ہو گیا", "تمام فاتحین دیکھیں", "کم فاتحین دکھائیں"],
 };
 const screenshotDir = process.env.SEASON_QA_SCREENSHOTS && path.resolve(process.env.SEASON_QA_SCREENSHOTS);
+const seoScreenshotDir = process.env.SEO_QA_SCREENSHOTS && path.resolve(process.env.SEO_QA_SCREENSHOTS);
 
 let output, browser;
 const builds = {};
@@ -35,6 +38,7 @@ const builds = {};
 before(async () => {
   output = await mkdtemp(path.join(tmpdir(), "nusuk-season-"));
   if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
+  if (seoScreenshotDir) await mkdir(seoScreenshotDir, { recursive: true });
   for (const mode of ["active", "archived", "fixture"]) {
     const dir = path.join(output, mode);
     const args = ["node_modules/vite/bin/vite.js", "build", "--outDir", dir];
@@ -69,7 +73,8 @@ async function openPage(t, dir, options = {}) {
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
-    const pathname = url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname;
+    const pathname = rewrites.find(({ source }) => source === url.pathname)?.destination ??
+      (url.pathname === "/" ? "/index.html" : url.pathname);
     const root = builds[dir()];
     const file = path.resolve(root, "." + pathname);
     if (!file.startsWith(root + path.sep)) return route.abort();
@@ -80,6 +85,100 @@ async function openPage(t, dir, options = {}) {
     }
   });
   return context.newPage();
+}
+
+const languageRoutes = ["ar", "en", "id", "ur"];
+const campaign = "?utm_source=instagram&utm_medium=social&utm_campaign=instagram_community&ref=two%20words";
+
+for (const mode of ["active", "archived"]) {
+  for (const language of languageRoutes) {
+    test(`${mode} ${language}: explicit locale paths keep their language, campaign URL and SEO metadata`, async (t) => {
+      const [savedLanguage, browserLanguage] = languageRoutes.filter(other => other !== language);
+      const page = await openPage(t, () => mode, { locale: localeMatrix[browserLanguage][0] });
+      await page.addInitScript(({ key, saved }) => localStorage.setItem(key, saved), { key: languageKey, saved: savedLanguage });
+      const canonical = `${origin}/${language}/`;
+      const alternates = languageRoutes.map(lang => [lang, `${origin}/${lang}/`]).concat([["x-default", origin + "/"]]);
+      const localeLinks = languageRoutes.map(lang => [lang, `/${lang}/`]);
+
+      for (const suffix of ["/", "", "/index.html"]) {
+        const url = `${origin}/${language}${suffix}${campaign}#browser`;
+        const response = await page.goto(url);
+        assert.equal(response.status(), 200);
+        const source = await response.text();
+        const selector = page.locator(".language-select select");
+        await selector.waitFor();
+        assert.equal(await selector.inputValue(), language);
+        assert.equal(page.url(), url);
+        await page.waitForFunction(({ key, lang }) => localStorage.getItem(key) === lang, { key: languageKey, lang: language });
+        assert.equal(await page.locator(".season-hero").count(), mode === "archived" ? 1 : 0);
+
+        const { staticHead, renderedHead, staticLinks } = await page.evaluate((html) => {
+          const initial = new DOMParser().parseFromString(html, "text/html");
+          const metadata = page => ({
+            lang: page.documentElement.lang,
+            dir: page.documentElement.dir,
+            title: page.title,
+            description: page.querySelector('meta[name="description"]')?.getAttribute("content"),
+            canonical: [...page.querySelectorAll('link[rel="canonical"]')].map(link => link.href),
+            alternates: [...page.querySelectorAll('link[rel="alternate"][hreflang]')].map(link => [link.hreflang, link.href]),
+            socialUrl: page.querySelector('meta[property="og:url"]')?.getAttribute("content"),
+            schema: JSON.parse(page.querySelector('script[type="application/ld+json"]').textContent),
+            robots: page.querySelector('meta[name="robots"]')?.getAttribute("content"),
+          });
+          return {
+            staticHead: metadata(initial),
+            renderedHead: metadata(document),
+            staticLinks: [...initial.querySelectorAll(".static-intro nav a")].map(link => [link.lang, link.getAttribute("href")]),
+          };
+        }, source);
+        assert.deepEqual(renderedHead, staticHead);
+        assert.equal(staticHead.lang, language);
+        assert.equal(staticHead.dir, localeMatrix[language][1]);
+        assert(staticHead.title);
+        assert(staticHead.description);
+        assert.deepEqual(staticHead.canonical, [canonical]);
+        assert.deepEqual(staticHead.alternates, alternates);
+        assert.equal(staticHead.socialUrl, canonical);
+        assert.equal(staticHead.schema.url, canonical);
+        assert.equal(staticHead.schema.inLanguage, language);
+        assert.equal(staticHead.robots, undefined);
+        assert.deepEqual(staticLinks, localeLinks);
+
+        const links = page.locator("footer nav a[lang]");
+        assert.deepEqual(await links.evaluateAll(items => items.map(link => [link.lang, link.getAttribute("href")])), localeLinks);
+        assert.equal(await links.filter({ visible: true }).count(), 4);
+        assert.equal(await page.locator('footer a[lang][aria-current="page"]').getAttribute("lang"), language);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+    });
+  }
+}
+
+for (const [mode, language, colorScheme, viewport] of [
+  ["active", "en", "light", { width: 1280, height: 800 }],
+  ["archived", "ar", "dark", { width: 320, height: 720 }],
+]) {
+  test(`${mode}: footer links are keyboard accessible and switching preserves Instagram attribution and the fragment`, async (t) => {
+    const page = await openPage(t, () => mode, { colorScheme, viewport });
+    await page.goto(`${origin}/${language}/index.html${campaign}#browser`);
+    const links = page.locator("footer nav a[lang]");
+    await links.first().focus();
+    await page.keyboard.press("Tab");
+    const english = links.filter({ hasText: /^English$/ });
+    assert(await english.evaluate(link => link === document.activeElement && link.matches(":focus-visible")));
+    if (seoScreenshotDir) {
+      await page.locator("footer").screenshot({ path: path.join(seoScreenshotDir, `${mode}-${language}-footer.png`) });
+    }
+    await page.keyboard.press("Tab");
+    const indonesian = links.filter({ hasText: /^Bahasa Indonesia$/ });
+    assert(await indonesian.evaluate(link => link === document.activeElement));
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`${origin}/id/${campaign}#browser`);
+    await indonesian.and(page.locator('[aria-current="page"]')).waitFor();
+    assert.equal(await page.locator(".language-select select").inputValue(), "id");
+    assert(await indonesian.evaluate(link => link === document.activeElement));
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), consentKey), "denied");
+  });
 }
 
 async function assertWinnerRows(winners, expected, locale) {

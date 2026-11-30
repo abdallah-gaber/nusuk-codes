@@ -512,6 +512,7 @@ footer {
   border-top: 1px solid var(--border);
 }
 .footer-nav { justify-content: flex-start; }
+.footer-nav a[aria-current="page"] { font-weight: 700; }
 
 .toast {
   position: fixed;
