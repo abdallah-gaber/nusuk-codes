@@ -6,9 +6,19 @@
 
 ## Deferred root canonical conflict
 
-On November 30, 2026, production `/` returned HTTP 200 with Arabic HTML byte-identical to `/ar/` and declared `/ar/` canonical. When tested with English browser preferences, JavaScript rendered the same English experience as a direct visit to `/en/`, changed the canonical to `/en/` and used `history.replaceState` to update the address without a second document request. Direct `/en/` visits had a stable self-canonical. The same English render was reproduced with a simulated smartphone Googlebot user agent. Google's stored render of the root was unavailable for the audit. [Google’s canonical guidance for JavaScript](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics)
+On November 30, 2026, production `/` returned HTTP 200 with Arabic HTML byte-identical to `/ar/` and declared `/ar/` canonical. When tested with English browser preferences, JavaScript rendered the same English experience as a direct visit to `/en/`, changed the canonical to `/en/` and used `history.replaceState` to update the address without a second document request. Direct `/en/` visits had a stable self-canonical. The same English render was reproduced with a simulated smartphone Googlebot user agent. The root behavior predates the finale, and `/` remains the `x-default` entry. [Google’s canonical guidance for JavaScript](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics)
 
-Search Console reported that its November 28 smartphone crawl of `/en/` chose `/` over the declared `/en/`. The November 30 live test passed, and the Sitemaps report showed Success with four discovered pages. The root behavior predates the finale and remains the current `x-default` entry. [Google’s URL Inspection guidance](https://support.google.com/webmasters/answer/9012289)
+Search Console inspection results collected on November 30, 2026 show consolidation confined to the root and English pair.
+
+| URL | Index status | User-declared canonical | Google-selected canonical |
+| --- | --- | --- | --- |
+| `/` | Indexed | `/en/` | `/` |
+| `/en/` | Not independently indexed | `/en/` | `/` |
+| `/ar/` | Indexed | `/ar/` | `/ar/` |
+| `/id/` | Indexed | `/id/` | `/id/` |
+| `/ur/` | Indexed | `/ur/` | `/ur/` |
+
+Googlebot smartphone fetched all five URLs successfully, and crawling and indexing were allowed. The root's declared `/en/` canonical in Search Console matches the English render observed in the browser audit. The stored Google render itself was unavailable for comparison. The November 30 live test of `/en/` passed. The Sitemaps report showed Success with four discovered pages, and the temporary sitemap processing message also appeared on successfully indexed locale pages. [Google’s URL Inspection guidance](https://support.google.com/webmasters/answer/9012289)
 
 Revisit after a fresh indexed crawl if the consolidation persists alongside English searchers landing in the wrong language, a sustained decline in English-query clicks or impressions across `/` and `/en/` together, or incorrect consolidation of additional locales. Compare the indexed and live smartphone renders and check whether a shift in canonical reporting accounts for URL-level changes. If landings and combined visibility remain healthy, retain the current automatic language detection and root architecture. [Search Console performance attribution](https://support.google.com/webmasters/answer/7042828)
 
