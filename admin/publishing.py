@@ -39,6 +39,12 @@ def atomic_write(path, raw, exclusive=False):
             os.link(temporary, path)
         else:
             os.replace(temporary, path)
+        if os.name == "posix":
+            directory = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
@@ -87,7 +93,8 @@ def checked_pair(manifest, raw):
             or not re.fullmatch(r"NG-[A-Za-z0-9]{8}", entry["code"])
             or entry["code"] in seen
             or entry["status"] != VERIFICATION
-            or entry["source"] not in {
+            or entry["source"]
+            not in {
                 "facebook.com",
                 "services.nusuk.sa",
                 "script.google.com",
@@ -109,7 +116,7 @@ def read_pair(folder, manifest_name="manifest.json", public_root=None):
     return manifest, raw, checked_pair(manifest, raw)
 
 
-def stage(records, output, allow_empty=False, planning_only=False):
+def stage(records, output, allow_empty=False, planning_only=False, baseline=None):
     if output.exists():
         raise ValueError(
             "Staging output must be a new directory; never overwrite a prior stage"
@@ -118,7 +125,12 @@ def stage(records, output, allow_empty=False, planning_only=False):
         raise ValueError(
             "No published records; current preview must not be replaced with an empty feed"
         )
-    entries, times, inventory = [], [], []
+    entries, times, inventory = {}, [], {}
+    if baseline is not None:
+        previous, data, revisions = baseline
+        entries = {entry["code"]: entry for entry in data["codes"]}
+        inventory = {row["id"]: row for row in revisions["records"]}
+        times.append(previous["generatedAt"])
     for record in sorted(records, key=lambda r: r["code"]):
         validate_record(record)
         if (
@@ -136,19 +148,18 @@ def stage(records, output, allow_empty=False, planning_only=False):
         reviewed = timestamp(record["reviewedAt"])
         observed = timestamp(record["discoveredAt"])
         domain = urlparse(record["sourceUrl"]).hostname.removeprefix("www.")
-        entries.append(
-            dict(
-                code=record["code"],
-                status=VERIFICATION,
-                source=domain,
-                observedAt=observed[:10],
-            )
+        if record["code"] in entries:
+            raise ValueError("Snapshot additions overlap existing exact codes")
+        entries[record["code"]] = dict(
+            code=record["code"],
+            status=VERIFICATION,
+            source=domain,
+            observedAt=observed[:10],
         )
         times.extend([reviewed, observed])
-        inventory.append(
-            dict(id=code_id(SEASON, record["code"]), revision=record["revision"])
-        )
-    payload = dict(schemaVersion=1, season=PUBLIC_SEASON, codes=entries)
+        inventory[record["id"]] = dict(id=record["id"], revision=record["revision"])
+    ordered = [entries[code] for code in sorted(entries)]
+    payload = dict(schemaVersion=1, season=PUBLIC_SEASON, codes=ordered)
     raw = canonical(payload).encode()
     sha = digest(raw)
     manifest = dict(
@@ -166,7 +177,7 @@ def stage(records, output, allow_empty=False, planning_only=False):
         readOnly=True,
         submissionsEnabled=False,
         candidatePreview=True,
-        maintenance=False,
+        maintenance=baseline[0]["maintenance"] if baseline else False,
     )
     checked_pair(manifest, raw)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -176,7 +187,13 @@ def stage(records, output, allow_empty=False, planning_only=False):
         (temporary / "manifest.json").write_text(canonical(manifest) + "\n")
         (temporary / "publication.json").write_text(
             canonical(
-                dict(records=inventory, snapshotSha256=sha, planningOnly=planning_only)
+                dict(
+                    records=[
+                        inventory[code_id(SEASON, entry["code"])] for entry in ordered
+                    ],
+                    snapshotSha256=sha,
+                    planningOnly=planning_only,
+                )
             )
             + "\n"
         )

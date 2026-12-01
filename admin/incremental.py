@@ -34,7 +34,7 @@ def save(path, value):
 
 
 def summarize(plan):
-    return {
+    summary = {
         k: plan[k]
         for k in [
             "inputSha256",
@@ -56,6 +56,15 @@ def summarize(plan):
             "confirmation",
         ]
     }
+    for key in (
+        "publicationMode",
+        "operationBreakdown",
+        "appendBlocker",
+        "appendAdditions",
+    ):
+        if key in plan:
+            summary[key] = plan[key]
+    return summary
 
 
 def source_path(identity, evidence):
@@ -81,7 +90,9 @@ def existing_sightings(candidates, old):
     }
 
 
-def plan_update(store, candidates, csv_report, current, observed_at, cap):
+def plan_update(
+    store, candidates, csv_report, current, observed_at, cap, *, append=False
+):
     old = store.get_many([c["id"] for c in candidates])
     matches, lookup_reads = store.conflicts(candidates)
     total, published = store.count(SEASON), store.count(SEASON, published=True)
@@ -207,6 +218,19 @@ def plan_update(store, candidates, csv_report, current, observed_at, cap):
             or total + len(new) > cap
         ),
     )
+    if append:
+        plan["operationBreakdown"] = dict(
+            dryRunReads=preflight_reads,
+            primaryLookups=len(candidates),
+            conflictQueries=lookup_reads,
+            sourceLookups=len(sightings),
+            preflightCountReadUnits=preflight_reads
+            - len(candidates)
+            - lookup_reads
+            - len(sightings),
+            releaseFirestoreReads=0,
+            releaseFirestoreWrites=0,
+        )
     plan["planId"] = digest(canonical(plan))
     plan["confirmation"] = f"UPDATE {SEASON} {plan['planId']}"
     return plan, old
@@ -254,7 +278,17 @@ def write_groups(items):
 
 
 def execute_update(
-    store, candidates, plan, old, root, output, actor, applied_at, *, capacity
+    store,
+    candidates,
+    plan,
+    old,
+    root,
+    output,
+    actor,
+    applied_at,
+    *,
+    capacity,
+    append=None,
 ):
     if type(capacity) is not int or not 1 <= capacity <= MAX_PUBLICATION_RECORDS:
         raise UpdateStopped("Invalid publication capacity")
@@ -274,14 +308,18 @@ def execute_update(
             sources=plan["sourceCheckpoint"],
         ),
     )
-    items = [
-        (
-            new_record(c, plan["inputSha256"], actor, applied_at, plan["planId"]),
-            c["sources"],
-        )
-        for c in candidates
-        if old[c["id"]] is None
-    ]
+    items = (
+        append["remaining"]
+        if append
+        else [
+            (
+                new_record(c, plan["inputSha256"], actor, applied_at, plan["planId"]),
+                c["sources"],
+            )
+            for c in candidates
+            if old[c["id"]] is None
+        ]
+    )
     expected = dict(old) | {r["id"]: r for r, _ in items}
     sightings = existing_sightings(candidates, old)
     source_items = [
@@ -296,7 +334,7 @@ def execute_update(
             ),
         )
         for row in plan["sourceCheckpoint"]
-        if not row["exists"]
+        if not row["exists"] and append is None
     ]
     result = dict(
         planId=plan["planId"],
@@ -319,9 +357,12 @@ def execute_update(
                 codeCount=current["codeCount"],
                 snapshotSha256=current["snapshotSha256"],
             )
+            if append:
+                result["fullPublishedQueries"] = store.published_queries
             save(output / "result.json", result)
             return result
-        for group in write_groups(items):
+        groups = append["groups"] if append else write_groups(items)
+        for group in groups:
             result["uncertainBatchIds"] = [r["id"] for r, _ in group]
             save(output / "result.json", result)
             store.create_batch(group, plan["inputSha256"], actor, plan["inputSha256"])
@@ -368,20 +409,41 @@ def execute_update(
             )
             save(output / "result.json", result)
             return result
-        records = store.published(SEASON, capacity)
-        if len(records) != plan["expectedPublishedCount"]:
+        records = (
+            list(touched.values()) if append else store.published(SEASON, capacity)
+        )
+        existing_count = append["baseline"][0]["codeCount"] if append else 0
+        if existing_count + len(records) != plan["expectedPublishedCount"]:
             raise UpdateStopped("Unexpected published count; CDN unchanged")
-        manifest = stage(records, output / "snapshot")
-        _, raw, data = read_pair(output / "snapshot")
-        validate_inventory(output / "snapshot", manifest, data)
+        snapshot = append["snapshot"] if append else output / "snapshot"
+        manifest = stage(
+            records, snapshot, baseline=append["baseline"] if append else None
+        )
+        _, raw, data = read_pair(snapshot)
+        inventory = validate_inventory(snapshot, manifest, data)
         current, _, previous = read_pair(root / "public/data")
-        if current["snapshotSha256"] != plan["currentSnapshotSha256"]:
+        if current["snapshotSha256"] != plan["currentSnapshotSha256"] or (
+            append and current != append["baseline"][0]
+        ):
             raise UpdateStopped("Local manifest changed during import")
         entries = {e["code"]: e for e in data["codes"]}
         if any(entries.get(e["code"]) != e for e in previous["codes"]):
             raise UpdateStopped(
                 "Routine updates cannot remove/change CDN entries; use separate moderation publishing"
             )
+        if append:
+            if store.published_queries != 0:
+                raise UpdateStopped("Append-only import issued a full published query")
+            save(
+                append["ready"],
+                dict(
+                    snapshot=append["snapshotRef"],
+                    manifest=manifest,
+                    inventoryHash=digest(canonical(inventory)),
+                    total=plan["expectedFinalCount"],
+                ),
+            )
+            result["fullPublishedQueries"] = store.published_queries
         result["status"] = "promoting-local"
         if manifest["snapshotSha256"] != current["snapshotSha256"]:
             result["promotion"] = replace_manifest(
