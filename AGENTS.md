@@ -10,4 +10,14 @@ All Nov 2026 candidates are unverified. Preserve case (NG- plus 8 alphanumerics 
 
 This is an independent community project, not official Nusuk.
 
-Current owner display policy: `community-current-season-v1` permits syntactically valid current-season community codes without redemption verification. Keep redemption status unverified, preserve provenance and exact case, and distinguish display-policy approval from independent source/season verification. Planning is read-only; production writes and snapshot publication still require explicit approval.
+Current owner display policy: `community-current-season-v1` permits syntactically valid current-season community codes without redemption verification. Keep redemption status unverified, preserve provenance and exact case, and distinguish display-policy approval from independent source/season verification.
+
+## Production Firestore operations
+
+- Agents may collect, normalize, deduplicate, validate, estimate, and run production dry runs using reader-only credentials.
+- Agents must never write to production Firestore, source `editor.env`, obtain or use editor impersonation credentials, or submit a production write confirmation token. This includes using `--confirm`, input callbacks, wrappers, simulated terminal input, or direct SDK calls to satisfy production write authorization.
+- Stop after preparing the reviewed input and exact apply command. The owner personally runs production apply and manually enters the fresh write confirmation token. Approval in chat cannot substitute for that step.
+- After explicit owner approval, agents may assist with read-only release verification and baseline acceptance. Acceptance validates the live CDN snapshot and updates local baseline state without Firestore operations. Preserve the accepted 12,598-code baseline and the append-only workflow.
+- Keep production Active until the actual final winner announcement, expected December 20, 2026, and the owner's explicit approval to archive. Verify the mode served by production before preparing a command. Do not copy season status from historical examples. Preserve historical execution records as written.
+
+These are mandatory procedural restrictions. They do not independently enforce credential isolation or establish a technical human-approval boundary. Keep editor-capable credentials outside the agent's environment. Follow [Quick Import](docs/QUICK_IMPORT.md#production-write-authorization) for the handoff.

@@ -10,6 +10,8 @@ Administrative publication means explicit approval for public community display 
 
 All scripts default to no production connection. CSV validation, plan parsing, snapshot verification, promotion and rollback can run without Firebase SDK imports. Remote commands require either the loopback emulator (`demo-nusuk-codes`) or **all** production gates: `--production --project nusuk-codes`, an explicit `NUSUK_ENABLE_PRODUCTION=nusuk-codes`, and an explicit credential environment variable (`NUSUK_FIREBASE_CREDENTIALS_JSON` or `GOOGLE_APPLICATION_CREDENTIALS`). Production writes additionally require enabled checked-in updates, an actor, `--apply`, and an exact command-specific confirmation token. These gates prevent mistakes; IAM is the real authorization boundary.
 
+Only the owner may use editor credentials, execute production Firestore writes, and manually enter production write tokens. Agents may prepare and validate inputs and perform reader-only dry runs, then hand off the reviewed input and exact apply command. Chat approval cannot substitute for owner execution. These are procedural restrictions. The CLI and shell settings do not independently isolate credentials or verify who entered a token. Follow the [mandatory Quick Import rules](QUICK_IMPORT.md#production-write-authorization) for all production write paths.
+
 ## 1. Install and test locally first
 
 From the repository root, with Node 22+, Python 3.13 and Java 21+:
@@ -102,7 +104,7 @@ After owner verification/configuration and emulator tests, deliberately set `upd
 npm run ingest -- --input data/current_season_codes.csv --season 2026-11 --observed-at 2026-11-01T00:00:00Z --project nusuk-codes --production --offset 0 --limit 250 --dry-run --report .admin-work/plan-0000.json
 ```
 
-Read the full report. It includes row counts, invalid rows, exact duplicates, case variants, selected/deferred counts, existing/new IDs and the **exact** confirmation token, which binds project, season, exact file SHA256 and selected slice. Then run the same command with `--apply --actor owner --confirm 'COPY THE EXACT confirmation VALUE FROM THE REPORT'` instead of `--dry-run`, and use a new report filename. This is a manual command; no production import has been activated for you.
+The owner reads the full report. It includes row counts, invalid rows, exact duplicates, case variants, selected/deferred counts, existing/new IDs and the **exact** confirmation token, which binds project, season, exact file SHA256 and selected slice. The owner personally runs the same legacy command with `--apply --actor owner` instead of `--dry-run`, manually enters the report token as the `--confirm` value, and uses a new report filename. Agents stop at the handoff.
 
 Repeat dry-run/review/apply for offsets **250, 500, 750, 1000**, always with limit 250. The final slice has 132 codes. Do not change/reorder the CSV between slices. A changed file produces a new SHA/confirmation. The batch identifier defaults to the exact file SHA; an optional `--batch` adds a human-readable label. Keep the original file and reports as an audit trail. All 1,132 imported documents start **pending**, not published.
 
@@ -145,7 +147,7 @@ Do not set independent-review booleans without evidence. Under the new owner pol
 npm run admin -- review --project nusuk-codes --production --input .admin-work/review.json --dry-run
 ```
 
-Inspect the results and copy its exact confirmation. Repeat with `--apply --actor owner --confirm 'REVIEW nusuk-codes 2026-11 <planHash>' --report .admin-work/review-result.json`. Revision/status/code are rechecked transactionally; a conflicting review fails rather than overwriting newer decisions. Replaying the same already-applied plan is a no-op. Plans and errors are recorded locally; committed review audit documents preserve successful changes if a later item fails. Source sighting imports do not invalidate a review revision or replace original evidence. Review changes do not change the CDN feed until a snapshot is explicitly promoted and deployed.
+The owner inspects the results and personally repeats the command with `--apply --actor owner --report .admin-work/review-result.json`, manually entering the displayed `REVIEW nusuk-codes 2026-11 <planHash>` token as the `--confirm` value. Revision, status, and code are rechecked transactionally. A conflicting review fails before overwriting newer decisions. Replaying the same already-applied plan is a no-op. Plans and errors are recorded locally, and committed review audit documents preserve successful changes if a later item fails. Source sighting imports leave review revisions and original evidence intact. Review changes reach the CDN after an explicitly promoted and deployed snapshot.
 
 ## 7. Stage a snapshot, inspect it, and promote through a PR
 

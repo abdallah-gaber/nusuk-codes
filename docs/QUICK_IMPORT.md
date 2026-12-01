@@ -2,23 +2,37 @@
 
 Routine imports and publication require explicit owner approval. Consult [the checked-in manifest](../public/data/manifest.json) for the current release. This workflow is for the existing `2026-11` season and owner policy `community-current-season-v1`.
 
+## Production write authorization
+
+- Agents may collect, normalize, deduplicate, validate, estimate, and perform reader-only dry runs. Hand off the reviewed input and exact apply command, then stop.
+- The owner personally runs the production apply and manually enters the fresh confirmation token. Chat approval does not satisfy production write confirmation.
+- Agents must never execute production Firestore writes, source `editor.env`, obtain or use editor impersonation credentials, or submit production write tokens. Agents must not use `--confirm`, input callbacks, wrappers, simulated terminal input, or direct SDK calls to satisfy production write authorization. These restrictions also cover retries, recovery writes, moderation, and full-rebuild applies.
+- After explicit owner approval, agents may assist with read-only release verification and baseline acceptance. The acceptance token authorizes a CDN check and local baseline update only, with zero Firestore reads or writes.
+
+These mandatory procedures do not independently enforce credential isolation. The CLI verifies that a token matches the current plan. It cannot establish who supplied the token. Keep editor-capable credentials outside the agent's environment. Selecting the reader profile does not isolate editor access if the underlying credential can impersonate both identities. See [AGENTS.md](../AGENTS.md#production-firestore-operations) and the [administration runbook](PHASE2A_ADMIN.md#3-owner-least-privilege-credentials).
+
 ## Routine commands
 
-With the existing local administrative environment prepared:
+Reader-only planning with the local reader profile:
 
 ```sh
 npm run codes:update -- --file data/incoming/new-codes.csv --dry-run
+```
+
+The owner runs apply in their own authenticated terminal:
+
+```sh
 npm run codes:update -- --file data/incoming/new-codes.csv --apply
 ```
 
-Dry-run is the default. It performs **read-only production lookups**, prints counts and a deterministic `UPDATE 2026-11 <planId>` confirmation, and saves private details. Apply computes a fresh plan, prints that same summary, and requires typing the exact current token **once before any Firestore write**. A stale token fails. A noninteractive operator can supply the exact reviewed token with `--confirm 'UPDATE 2026-11 <planId>'`; there is no `--yes` shortcut.
+Dry-run is the default. It performs **read-only production lookups**, prints counts and a deterministic `UPDATE 2026-11 <planId>` confirmation, and saves private details. Apply computes a fresh plan and prints its summary. The owner reviews it and types the exact current token **once before any Firestore write**. A stale token fails.
 
 The confirmation covers the bounded import and validated local snapshot/rollback preparation, plus opening a publishing PR by default. It never authorizes merging or production deployment. PR review is the separate release boundary. `--prepare-only` stops at local snapshot preparation without Git commit, push or PR creation.
 
 ## One-time local prerequisites (owner must activate later)
 
-1. Review/merge the tooling through the normal approved code-review process first. Use the existing Python virtualenv/dependencies, Node and `gh` login. No new Firebase identity, API, service-account key, CI credential, paid feature or permission is needed.
-2. Keep `admin/config.json` → `updatesEnabled: false`. Quick imports have a separate opt-in, also disabled by default. In the private editor shell/profile, deliberately set:
+1. Review/merge the tooling through the normal approved code-review process first. Use the existing Python virtualenv/dependencies, Node and `gh` login. The owner workflow requires no new API, service-account key, CI credential, or paid service.
+2. Keep `admin/config.json` → `updatesEnabled: false`. Quick imports have a separate opt-in, also disabled by default. The owner sets it in their private editor terminal:
 
    ```sh
    source .admin-work/activation/editor.env
@@ -50,6 +64,8 @@ Full rebuild remains the default and can be selected explicitly with `--full-reb
 
 ### Baseline and exclusive ownership
 
+The accepted reusable baseline contains **12,598 codes** from [PR #45](https://github.com/abdallah-gaber/nusuk-codes/pull/45). Preserve its private state, validated snapshot, and inventory together. Reuse that baseline for routine appends while continuity holds.
+
 Use one operator, one administrative checkout, and one release at a time. Maintain exclusive control of all Firestore writers and public dataset releases from before the baseline check through acceptance. Use the same ignored `.admin-work` state for later sessions. Between accepted releases the baseline remains reusable while the owner can account for all access and neither Firestore code records nor the published pair have changed outside this workflow. The checkout lock serializes participating commands on this machine. It cannot fence another checkout, an active credential, an owner Console/SDK edit, or an independently deployed or rolled-back asset. Equal counts can miss same-count changes. The owner must establish continuity before attesting it and explicitly invalidate the baseline when continuity is uncertain.
 
 Production `admin import --apply`, `admin review --apply`, full-rebuild Quick Import publication, and confirmed offline `admin promote` / `admin rollback` invalidate the baseline in this checkout before changing state. A pending append blocks those paths until resolved or explicitly invalidated. Invalidate before Console changes, manual corrections, other checkout writes, host rollbacks, or unrelated dataset releases. Missing or changed private evidence, a different checkout or CDN manifest, and live count drift stop the append. Keep each trusted baseline directory and the private append checkpoints in a secure backup. Release acceptance advances the trusted baseline only after the deployed manifest and hash-addressed asset match the staged release.
@@ -57,57 +73,58 @@ Production `admin import --apply`, `admin review --apply`, full-rebuild Quick Im
 Use the existing validated private staging folder only if there is independent evidence of Firestore continuity from that release. The public pair and revision inventory alone cannot establish that continuity. For adoption, inspect the offline token first and then repeat with the exact token and `--confirm-owner-exclusive`:
 
 ```sh
-admin/.venv/bin/python -m admin.append_baseline adopt --input .admin-work/path/to/snapshot --total 12490
+admin/.venv/bin/python -m admin.append_baseline adopt --input .admin-work/path/to/snapshot --total 12598
 ```
 
-Otherwise, use the separately approved bootstrap. This first command prints the expected document count, hard read cap, and confirmation without connecting. Then, with the reader profile and a fresh Spark headroom file, repeat with the exact printed token and exclusivity attestation. The scan is one bounded current-season primary-document query. It derives both counts from the same result, compares the validated published projection with the checkout and CDN, and writes only private local state.
+If recovery requires a separately approved bootstrap, the first command prints the expected document count, hard read cap, and confirmation without connecting. The owner then runs the second command with the reader profile, a fresh Spark headroom file, the exact printed token, and an exclusivity attestation. The scan is one bounded current-season primary-document query. It derives both counts from the same result, compares the validated published projection with the checkout and CDN, and writes only private local state. Use the reviewed expected total and a new output directory for each approved recovery.
 
 ```sh
 admin/.venv/bin/python -m admin.append_baseline bootstrap \
-  --expected-total 12490 --output .admin-work/append-bootstrap-december \
+  --expected-total 12598 --output .admin-work/append-bootstrap-recovery \
   --quota-headroom .admin-work/quota-headroom.json
 
 source .admin-work/activation/reader.env
 admin/.venv/bin/python -m admin.append_baseline bootstrap \
-  --expected-total 12490 --output .admin-work/append-bootstrap-december \
+  --expected-total 12598 --output .admin-work/append-bootstrap-recovery \
   --quota-headroom .admin-work/quota-headroom.json --confirm-owner-exclusive \
-  --confirm 'SCAN APPEND 2026-11 12490 <printed snapshot SHA>'
+  --confirm 'SCAN APPEND 2026-11 12598 <printed snapshot SHA>'
 ```
 
-The extra document in the cap distinguishes exactly 12,490 from a larger result. A mismatch stops without adopting. This operation is a one-time reconciliation per uninterrupted baseline chain. A new successful append advances the chain using its verified local output, with zero Firestore reads at acceptance. If the baseline is invalidated, establish continuity independently or approve a new bootstrap estimate. Invalidation keeps the private evidence. Preview the command without `--confirm`, then use the exact token:
+The extra document in the cap distinguishes the expected count from a larger result. A mismatch stops without adopting. This operation is a one-time reconciliation per uninterrupted baseline chain. A new successful append advances the chain using its verified local output, with zero Firestore reads at acceptance. If the baseline is invalidated, establish continuity independently or approve a new bootstrap estimate. Invalidation keeps the private evidence. The owner previews the command without `--confirm`, then uses the exact token:
 
 ```sh
 admin/.venv/bin/python -m admin.append_baseline invalidate \
   --confirm-owner-exclusive --confirm 'INVALIDATE APPEND 2026-11'
 ```
 
-### December 1 patch commands after approval
+### Routine append commands for the Active season
 
-Keep the merged input and reconciliation intact. Prepare a separate private CSV at `data/incoming/2026-12-01-instagram-110.csv` containing the 110 conflict-free exact codes, one row per distinct supported sighting, and genuine canonical `source_url` values. Keep real observation dates when known. The existing source labels cannot replace those URLs. Keep the archive as archived when that is the approved target. `--season-status archived` binds that target into the approval token and does not change the frontend, winners, Vercel environment, or season ID.
+Production remains **Active** until both the final winner announcement, expected **December 20, 2026**, and explicit owner approval to archive. Verify the mode on the live production site before choosing `--season-status`. Active pages show Copy and Next controls and the winners banner. The CLI flag records the verified presentation mode in the plan and confirmation token. It does not change the frontend, winners, Vercel environment, or season ID. Historical command examples and execution records describe their own runs. [Season operations](SEASONS.md#owner-procedure-for-archiving-the-current-season)
+
+Prepare a new private CSV at `data/incoming/new-codes.csv` with one row per distinct supported sighting and genuine canonical `source_url` values. Keep the original input and reconciliation intact, and preserve real observation dates when known. Agents may estimate and run the following reader-only dry run after the owner establishes the exclusive window:
 
 ```sh
 npm run codes:update -- --append-only --estimate \
-  --file data/incoming/2026-12-01-instagram-110.csv
+  --file data/incoming/new-codes.csv
 
 source .admin-work/activation/reader.env
 npm run codes:update -- --production --project nusuk-codes --append-only --dry-run \
-  --season-status archived --confirm-owner-exclusive \
-  --file data/incoming/2026-12-01-instagram-110.csv
+  --season-status active --confirm-owner-exclusive \
+  --file data/incoming/new-codes.csv
 ```
 
-After approval, from clean current `main` with the accepted baseline in the same checkout:
+After reviewing the input, the owner personally runs apply from clean current `main` in their private terminal with the accepted baseline in the same checkout. The owner checks the fresh plan and manually enters the displayed `APPEND 2026-11 ACTIVE …` token:
 
 ```sh
 source .admin-work/activation/editor.env
 export NUSUK_ENABLE_QUICK_IMPORT=nusuk-codes
 npm run codes:update -- --production --project nusuk-codes --append-only --apply \
-  --season-status archived --confirm-owner-exclusive \
+  --season-status active --confirm-owner-exclusive \
   --quota-headroom .admin-work/quota-headroom.json \
-  --file data/incoming/2026-12-01-instagram-110.csv \
-  --confirm 'APPEND 2026-11 ARCHIVED <reviewed plan ID>'
+  --file data/incoming/new-codes.csv
 ```
 
-The existing GitHub PR workflow remains in place. Before approving the release, confirm the exclusive window is still intact and no competing dataset release or rollback has occurred. Keep that window until the approved deployment is live. In the same checkout, with the released pair checked out, accept it:
+The existing GitHub PR workflow remains in place. Before approving the release, confirm the exclusive window is still intact and no competing dataset release or rollback has occurred. Keep that window through release acceptance. After explicit owner approval, the owner or an assisting agent can verify the live CDN and accept the baseline in the same checkout with the released pair checked out:
 
 ```sh
 admin/.venv/bin/python -m admin.append_baseline accept
@@ -119,9 +136,9 @@ Acceptance performs the manifest-and-asset CDN check itself. It performs zero Fi
 
 ### Recovery and quota
 
-The fixed pending checkpoint records the original atomic batch boundaries, exact primary payloads, source evidence, actor, and target season status before the first write. If a write failed or its response was lost and the checkout and live CDN still serve the old pair, repeat the same append dry-run and apply commands with `--resume-append`, the exact original CSV and actor, and the newly printed `RESUME APPEND 2026-11 …` token. Resume rechecks conflicts, source payloads and exact primary records. It accepts only complete original batches and creates only the missing batches. If local promotion succeeded but PR setup or deployment failed, resume the release from the staged pair and retained archive without Firestore. A stale or abandoned release requires explicit invalidation and a separate reconciliation decision. Only clear a stale local lock after checking the writer process has stopped.
+The fixed pending checkpoint records the original atomic batch boundaries, exact primary payloads, source evidence, actor, and target season status before the first write. If a write failed or its response was lost and the checkout and live CDN still serve the old pair, prepare a fresh plan with `--resume-append` and the exact original CSV, observation timestamp, actor, and target season status. The owner personally runs recovery apply and manually enters the new `RESUME APPEND 2026-11 …` token. Resume rechecks conflicts, source payloads and exact primary records. It accepts only complete original batches and creates only the missing batches. If local promotion succeeded but PR setup or deployment failed, resume the release from the staged pair and retained archive without Firestore. A stale or abandoned release requires explicit invalidation and a separate reconciliation decision. Only clear a stale local lock after checking the writer process has stopped.
 
-| Phase, assuming 110 new codes and one valid sighting each | Read units | Document writes |
+| Illustrative estimate at a 12,490-code baseline, assuming 110 new codes and one valid sighting each | Read units | Document writes |
 | --- | ---: | ---: |
 | Offline estimate | 0 | 0 |
 | Bootstrap at the last observed 12,490 total, cap 12,491 | 12,490 | 0 |
@@ -131,9 +148,9 @@ The fixed pending checkpoint records the original atomic batch boundaries, exact
 | Reviewed release, CDN verification, baseline acceptance | 0 | 0 |
 | Full rebuild apply for the same input | 12,867 | 330 |
 
-Preflight budgets 110 path lookups, 8 empty conflict-query minimums and 26 count aggregation units. Apply adds 110 primary readbacks and 13 units for the final count. Resume also reads existing-code source paths and the populated conflict queries, so review its separate printed estimate. The CLI prints an offline all-new estimate and a conservative preflight budget before append Firestore operations. It prints the refined estimate before confirmation. Preserve all distinct validated evidence. If 138 distinct sightings survive normalization in the December subset, expect 358 writes. None of these estimates are measured billing counters.
+Preflight budgets 110 path lookups, 8 empty conflict-query minimums and 26 count aggregation units. Apply adds 110 primary readbacks and 13 units for the final count. Resume also reads existing-code source paths and the populated conflict queries, so review its separate printed estimate. The CLI prints an offline all-new estimate and a conservative preflight budget before append Firestore operations. It prints the refined estimate before confirmation. Preserve all distinct validated evidence. In this example, 138 distinct sightings would increase the estimate to 358 writes. These are planning estimates.
 
-For an explicitly approved full rebuild, resolve or invalidate pending append state, run `codes:update --full-rebuild --dry-run` with the approved input, review the separate estimate, and use a fresh quota attestation and exact `UPDATE` token for apply. Moderation or intentional removals use the separate reviewed snapshot and promotion workflow. The append mode never starts either scan on its own.
+For an explicitly approved full rebuild, resolve or invalidate pending append state, run `codes:update --full-rebuild --dry-run` with the approved input, and review the separate estimate. The owner runs apply with a fresh quota attestation and manually enters the exact `UPDATE` token. Moderation or intentional removals use the separate reviewed snapshot and promotion workflow. The append mode never starts either scan on its own.
 
 ## CSV and policy
 
