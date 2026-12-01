@@ -72,15 +72,29 @@ def create_pr(root, plan, result, output, expected_base):
     )
     git(root, "push", "-u", "origin", branch)
     body = output / "pr.md"
+    if plan.get("publicationMode") == "append-only":
+        introduction = (
+            f"Append-only update for the {plan['seasonStatus']} dataset with "
+            f"{plan['appendAdditions']} verified additions and zero full published-set queries."
+        )
+        verify = "After approved deployment, accept the baseline using the Quick Import runbook."
+    else:
+        introduction = (
+            f"Routine incremental update: {plan['new']} new codes; "
+            f"{plan['existing']} existing code documents unchanged; "
+            f"{plan['additionalSourceRecords']} additional source sightings."
+        )
+        verify = (
+            "After approved deployment, run `npm run codes:verify-live` exactly once."
+        )
     body.write_text(
-        f"Routine incremental update: {plan['new']} new codes; {plan['existing']} existing code documents unchanged; "
-        f"{plan['additionalSourceRecords']} additional source sightings.\n\n"
+        f"{introduction}\n\n"
         f"Complete published-only snapshot: {result['codeCount']} codes, SHA-256 `{result['snapshotSha256']}`. "
         "Touched records/counts verified. Schema, checksum, public fields and additive-only preservation passed. "
         f"Previous manifest: `{manifest['backup']}`; old immutable assets retained.\n\n"
         "All codes remain community-unverified; no redemption claim. No private operator data or credentials included. "
         "Await owner review and existing CI. Do not merge/deploy automatically. "
-        "After approved deployment, run `npm run codes:verify-live` exactly once.\n"
+        f"{verify}\n"
     )
     return subprocess.run(
         [

@@ -6,6 +6,7 @@ import os
 import sys
 from pathlib import Path
 
+from .append_only import invalidate
 from .model import (
     MAX_PUBLICATION_RECORDS,
     SEASON,
@@ -27,6 +28,7 @@ from .publishing import (
     validate_inventory,
 )
 from .store import connect
+from .update import update_lock
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -187,6 +189,20 @@ def private_path(path):
 
 
 def run(args):
+    mutates = (
+        args.production
+        and args.apply
+        and args.command in {"import", "review"}
+        or not args.dry_run
+        and args.command in {"promote", "rollback"}
+    )
+    if mutates:
+        with update_lock(ROOT):
+            return run_command(args, invalidate_baseline=True)
+    return run_command(args)
+
+
+def run_command(args, *, invalidate_baseline=False):
     config = json.loads(args.config.read_text())
     if (
         config.get("projectId") != "nusuk-codes"
@@ -238,6 +254,8 @@ def run(args):
         if args.apply:
             require_write(args, config, token)
         store = connect(args.project, args.production, args.apply, config)
+        if invalidate_baseline:
+            invalidate(ROOT)
         report.update(
             offset=args.offset,
             selected=len(selected),
@@ -275,6 +293,10 @@ def run(args):
             return replacement_plan(
                 ROOT, manifest, raw, args.expect_current, rollback=command == "rollback"
             ), False
+        if invalidate_baseline:
+            operation = "ROLLBACK" if command == "rollback" else "PUBLISH"
+            if args.confirm == f"{operation} {manifest['snapshotSha256']}":
+                invalidate(ROOT)
         return replace_manifest(
             ROOT,
             manifest,
@@ -291,6 +313,8 @@ def run(args):
         if args.apply:
             require_write(args, config, token)
         store = connect(args.project, args.production, args.apply, config)
+        if invalidate_baseline:
+            invalidate(ROOT)
         report = dict(
             planId=plan_id,
             confirmation=token,

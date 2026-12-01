@@ -14,6 +14,7 @@ class IncrementalStore:
     def __init__(self, store):
         self.store = store
         self.client = store.client
+        self.published_queries = 0
 
     def get_many(self, identities):
         records = {}
@@ -92,6 +93,7 @@ class IncrementalStore:
         # One complete published-only query. No source/audit subcollections.
         from google.cloud.firestore_v1.base_query import FieldFilter
 
+        self.published_queries += 1
         fields = [
             "code",
             "season",

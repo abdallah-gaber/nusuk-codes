@@ -8,6 +8,7 @@ import unittest
 import io
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -17,6 +18,7 @@ from admin.publishing import read_pair, stage
 from admin.store import connect
 from admin.incremental import new_record
 from admin.incremental_store import IncrementalStore
+from admin.tests.test_append_only import AppendWorkspace
 from admin.update import parser as update_parser, run as update_run
 
 HOST = os.environ.get("FIRESTORE_EMULATOR_HOST", "")
@@ -31,6 +33,86 @@ class EmulatorTests(unittest.TestCase):
         cls.store = connect(
             PROJECT, False, True, dict(updatesEnabled=False, projectId="nusuk-codes")
         )
+
+    def test_z_append_only_real_batches_resume_and_reuse_baseline(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            adapter = IncrementalStore(self.store)
+            initial = adapter.published(SEASON, 5000)
+            if not initial:
+                candidate = dict(
+                    id=code_id(SEASON, "NG-AppBase1"),
+                    code="NG-AppBase1",
+                    season=SEASON,
+                    sources=[
+                        dict(
+                            sourceUrl="https://www.instagram.com/p/Base/",
+                            discoveredAt="2026-11-01T00:00:00Z",
+                            sourcePublishedAt=None,
+                        )
+                    ],
+                )
+                starter = new_record(
+                    candidate, "append-seed", "test", "2026-11-01T00:00:00Z"
+                )
+                adapter.create_batch(
+                    [(starter, candidate["sources"])],
+                    "append-seed",
+                    "test",
+                    "append-seed",
+                )
+                initial = [starter]
+            workspace = AppendWorkspace(root, initial, adapter.count(SEASON))
+            adapter = IncrementalStore(self.store)
+            first = workspace.input([f"NG-App{i:05d}" for i in range(85)])
+            commit = adapter.create_batch
+            calls = 0
+
+            def lose_second_response(*args):
+                nonlocal calls
+                calls += 1
+                commit(*args)
+                if calls == 2:
+                    raise TimeoutError("commit accepted, reply lost")
+
+            with patch("admin.update.IncrementalStore", return_value=adapter):
+                with patch.object(
+                    adapter, "create_batch", side_effect=lose_second_response
+                ):
+                    with self.assertRaises(TimeoutError):
+                        workspace.invoke(first, lambda *_: self.store, apply=True)
+                self.assertEqual(read_pair(root / "public/data")[0], workspace.live)
+                recovered = workspace.invoke(
+                    first, lambda *_: self.store, "--resume-append", apply=True
+                )
+                self.assertEqual(recovered["estimatedOperations"]["writes"], 0)
+                workspace.deploy_fixture()
+                workspace.invoke(first, lambda *_: self.store, apply=True)
+                second = workspace.input(["NG-aPp90000"])
+                workspace.invoke(second, lambda *_: self.store, apply=True)
+                workspace.deploy_fixture()
+            self.assertEqual(adapter.published_queries, 0)
+            full = root / "full"
+            stage(self.store.list(SEASON, 5000, published=True), full)
+            self.assertEqual(read_pair(root / "public/data"), read_pair(full))
+            identity = code_id(SEASON, "NG-App00000")
+            self.assertEqual(len(self.store.export_sources(identity)), 1)
+            self.assertEqual(len(self.store.export_audit(identity)), 1)
+
+            # A separate admin writer bypasses the operational window. An
+            # unrelated pending insert is detected even though published count is stable.
+            incoming = workspace.input(["NG-AppDrft1"])
+            candidates, report = read_csv(incoming, SEASON, "2026-11-01T00:00:00Z")
+            self.store.import_one(
+                candidates[0], "competing", "test", report["inputSha256"]
+            )
+            blocked = workspace.invoke(
+                workspace.input(["NG-AppDrft2"]),
+                lambda *_: self.store,
+                expected=1,
+            )
+            self.assertIn("drifted", blocked["appendBlocker"])
+            self.assertIsNone(self.store.get(code_id(SEASON, "NG-AppDrft2")))
 
     def test_quick_import_batch_rpc_snapshot_and_idempotent_replay(self):
         adapter = IncrementalStore(self.store)

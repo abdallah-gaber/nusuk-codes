@@ -44,6 +44,97 @@ The confirmation covers the bounded import and validated local snapshot/rollback
 
 For a read-only preview, source `.admin-work/activation/reader.env` instead. Dry-run requires no quick-import opt-in or quota attestation. Do not paste credentials into commands, reports, chat or GitHub Secrets.
 
+## Opt-in append-only publication
+
+Full rebuild remains the default and can be selected explicitly with `--full-rebuild`. Append-only publication keeps the existing lookups, source validation, cross-season conflict checks, atomic bundles, primary-record readback, and final total aggregation. It replaces the final published-set scan with a local merge of verified additions into a trusted public pair and private revision inventory. A successful append reports `fullPublishedQueries: 0`. Append-only accepts an all-new batch or an unchanged, already-published replay. It stops on mixed batches, new evidence for existing codes, or drift. It never switches to full rebuild automatically.
+
+### Baseline and exclusive ownership
+
+Use one operator, one administrative checkout, and one release at a time. Maintain exclusive control of all Firestore writers and public dataset releases from before the baseline check through acceptance. Use the same ignored `.admin-work` state for later sessions. Between accepted releases the baseline remains reusable while the owner can account for all access and neither Firestore code records nor the published pair have changed outside this workflow. The checkout lock serializes participating commands on this machine. It cannot fence another checkout, an active credential, an owner Console/SDK edit, or an independently deployed or rolled-back asset. Equal counts can miss same-count changes. The owner must establish continuity before attesting it and explicitly invalidate the baseline when continuity is uncertain.
+
+Production `admin import --apply`, `admin review --apply`, full-rebuild Quick Import publication, and confirmed offline `admin promote` / `admin rollback` invalidate the baseline in this checkout before changing state. A pending append blocks those paths until resolved or explicitly invalidated. Invalidate before Console changes, manual corrections, other checkout writes, host rollbacks, or unrelated dataset releases. Missing or changed private evidence, a different checkout or CDN manifest, and live count drift stop the append. Keep each trusted baseline directory and the private append checkpoints in a secure backup. Release acceptance advances the trusted baseline only after the deployed manifest and hash-addressed asset match the staged release.
+
+Use the existing validated private staging folder only if there is independent evidence of Firestore continuity from that release. The public pair and revision inventory alone cannot establish that continuity. For adoption, inspect the offline token first and then repeat with the exact token and `--confirm-owner-exclusive`:
+
+```sh
+admin/.venv/bin/python -m admin.append_baseline adopt --input .admin-work/path/to/snapshot --total 12490
+```
+
+Otherwise, use the separately approved bootstrap. This first command prints the expected document count, hard read cap, and confirmation without connecting. Then, with the reader profile and a fresh Spark headroom file, repeat with the exact printed token and exclusivity attestation. The scan is one bounded current-season primary-document query. It derives both counts from the same result, compares the validated published projection with the checkout and CDN, and writes only private local state.
+
+```sh
+admin/.venv/bin/python -m admin.append_baseline bootstrap \
+  --expected-total 12490 --output .admin-work/append-bootstrap-december \
+  --quota-headroom .admin-work/quota-headroom.json
+
+source .admin-work/activation/reader.env
+admin/.venv/bin/python -m admin.append_baseline bootstrap \
+  --expected-total 12490 --output .admin-work/append-bootstrap-december \
+  --quota-headroom .admin-work/quota-headroom.json --confirm-owner-exclusive \
+  --confirm 'SCAN APPEND 2026-11 12490 <printed snapshot SHA>'
+```
+
+The extra document in the cap distinguishes exactly 12,490 from a larger result. A mismatch stops without adopting. This operation is a one-time reconciliation per uninterrupted baseline chain. A new successful append advances the chain using its verified local output, with zero Firestore reads at acceptance. If the baseline is invalidated, establish continuity independently or approve a new bootstrap estimate. Invalidation keeps the private evidence. Preview the command without `--confirm`, then use the exact token:
+
+```sh
+admin/.venv/bin/python -m admin.append_baseline invalidate \
+  --confirm-owner-exclusive --confirm 'INVALIDATE APPEND 2026-11'
+```
+
+### December 1 patch commands after approval
+
+Keep the merged input and reconciliation intact. Prepare a separate private CSV at `data/incoming/2026-12-01-instagram-110.csv` containing the 110 conflict-free exact codes, one row per distinct supported sighting, and genuine canonical `source_url` values. Keep real observation dates when known. The existing source labels cannot replace those URLs. Keep the archive as archived when that is the approved target. `--season-status archived` binds that target into the approval token and does not change the frontend, winners, Vercel environment, or season ID.
+
+```sh
+npm run codes:update -- --append-only --estimate \
+  --file data/incoming/2026-12-01-instagram-110.csv
+
+source .admin-work/activation/reader.env
+npm run codes:update -- --production --project nusuk-codes --append-only --dry-run \
+  --season-status archived --confirm-owner-exclusive \
+  --file data/incoming/2026-12-01-instagram-110.csv
+```
+
+After approval, from clean current `main` with the accepted baseline in the same checkout:
+
+```sh
+source .admin-work/activation/editor.env
+export NUSUK_ENABLE_QUICK_IMPORT=nusuk-codes
+npm run codes:update -- --production --project nusuk-codes --append-only --apply \
+  --season-status archived --confirm-owner-exclusive \
+  --quota-headroom .admin-work/quota-headroom.json \
+  --file data/incoming/2026-12-01-instagram-110.csv \
+  --confirm 'APPEND 2026-11 ARCHIVED <reviewed plan ID>'
+```
+
+The existing GitHub PR workflow remains in place. Before approving the release, confirm the exclusive window is still intact and no competing dataset release or rollback has occurred. Keep that window until the approved deployment is live. In the same checkout, with the released pair checked out, accept it:
+
+```sh
+admin/.venv/bin/python -m admin.append_baseline accept
+admin/.venv/bin/python -m admin.append_baseline accept \
+  --confirm-owner-exclusive --confirm 'ACCEPT APPEND 2026-11 <released snapshot SHA>'
+```
+
+Acceptance performs the manifest-and-asset CDN check itself. It performs zero Firestore operations. After acceptance, the next append uses the new baseline automatically.
+
+### Recovery and quota
+
+The fixed pending checkpoint records the original atomic batch boundaries, exact primary payloads, source evidence, actor, and target season status before the first write. If a write failed or its response was lost and the checkout and live CDN still serve the old pair, repeat the same append dry-run and apply commands with `--resume-append`, the exact original CSV and actor, and the newly printed `RESUME APPEND 2026-11 …` token. Resume rechecks conflicts, source payloads and exact primary records. It accepts only complete original batches and creates only the missing batches. If local promotion succeeded but PR setup or deployment failed, resume the release from the staged pair and retained archive without Firestore. A stale or abandoned release requires explicit invalidation and a separate reconciliation decision. Only clear a stale local lock after checking the writer process has stopped.
+
+| Phase, assuming 110 new codes and one valid sighting each | Read units | Document writes |
+| --- | ---: | ---: |
+| Offline estimate | 0 | 0 |
+| Bootstrap at the last observed 12,490 total, cap 12,491 | 12,490 | 0 |
+| Append dry-run | 144 | 0 |
+| Append apply, including fresh preflight | 267 | 330 |
+| Recovery | fresh preflight + 110 touched reads + final count | only uncommitted bundles |
+| Reviewed release, CDN verification, baseline acceptance | 0 | 0 |
+| Full rebuild apply for the same input | 12,867 | 330 |
+
+Preflight budgets 110 path lookups, 8 empty conflict-query minimums and 26 count aggregation units. Apply adds 110 primary readbacks and 13 units for the final count. Resume also reads existing-code source paths and the populated conflict queries, so review its separate printed estimate. The CLI prints an offline all-new estimate and a conservative preflight budget before append Firestore operations. It prints the refined estimate before confirmation. Preserve all distinct validated evidence. If 138 distinct sightings survive normalization in the December subset, expect 358 writes. None of these estimates are measured billing counters.
+
+For an explicitly approved full rebuild, resolve or invalidate pending append state, run `codes:update --full-rebuild --dry-run` with the approved input, review the separate estimate, and use a fresh quota attestation and exact `UPDATE` token for apply. Moderation or intentional removals use the separate reviewed snapshot and promotion workflow. The append mode never starts either scan on its own.
+
 ## CSV and policy
 
 Required UTF-8 columns: `code,source_url`. Optional: `season,discovered_at,source_date`. Existing Facebook extractor CSVs are accepted; CSV status fields cannot grant approval. Preserve `NG-` followed by eight exact-case alphanumeric characters; official Nusuk referral URLs are parsed by the existing validator. Only the existing allowlisted HTTPS source hosts are accepted; URLs are never fetched.

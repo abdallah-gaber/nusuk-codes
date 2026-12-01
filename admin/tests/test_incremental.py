@@ -44,6 +44,10 @@ class QuickMemoryStore:
             raise ConnectionError("offline")
         return {i: copy.deepcopy(self.records.get(i)) for i in identities}
 
+    @property
+    def published_queries(self):
+        return self.snapshot_queries
+
     def conflicts(self, candidates):
         if self.fail_read == "conflicts":
             raise TimeoutError("deadline")

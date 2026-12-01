@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "feature/append-only-publication": false,
       "maintenance/technical-seo": false,
       "fix/winners-resume-confetti": false,
       "ux/winners-full-rotation": false,

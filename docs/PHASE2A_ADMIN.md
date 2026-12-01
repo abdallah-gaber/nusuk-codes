@@ -178,6 +178,8 @@ The legacy Phase 1 fixture script is now **staging-only** (`npm run snapshot:pre
 
 ## 8. Rollback and emergency stop
 
+When using [opt-in append-only Quick Import](QUICK_IMPORT.md#opt-in-append-only-publication), preserve the private baseline and pending checkpoint. Before an out-of-band administrative write or hosting rollback, invalidate the local append baseline. A confirmed local rollback does this before replacing the manifest and blocks while an append is pending. Resolve the pending release or explicitly invalidate it before proceeding. A hosting rollback cannot update the local baseline automatically.
+
 Set `updatesEnabled: false`, stop any running operator process, and unset `NUSUK_ENABLE_PRODUCTION`, `NUSUK_IMPERSONATE_SERVICE_ACCOUNT`, `NUSUK_FIREBASE_CREDENTIALS_JSON` and `GOOGLE_APPLICATION_CREDENTIALS` to disable new privileged sessions. Remove/revoke the service-account credential if compromised. There is no discovery schedule or public submission endpoint to disable. Current CDN browsing continues independently of Firestore or a quota outage.
 
 For a CDN rollback, prefer the host's previous complete deployment, or inspect a retained archive and perform a confirmed local rollback:
