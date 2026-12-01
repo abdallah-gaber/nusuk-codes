@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "presentationEnabled": true,
-  "updatedAt": "2026-11-29T14:00:32Z",
+  "updatedAt": "2026-12-01T14:03:10Z",
   "ramadanUmrah": {
     "startsOn": "2026-11-21",
     "endsOn": "2026-11-30",
@@ -297,6 +297,26 @@
       "winnerOrdinal": 29,
       "announcementUrl": "https://x.com/MyNusuk/status/2127035104409141434",
       "verifiedAt": "2026-11-29T14:00:32Z"
+    },
+    {
+      "id": "winner-0030",
+      "displayName": "SABA",
+      "country": "PK",
+      "prize": "umrah",
+      "announcedOn": "2026-11-30",
+      "winnerOrdinal": 30,
+      "announcementUrl": "https://x.com/MyNusuk/status/2127392086999601348",
+      "verifiedAt": "2026-11-30T14:51:23Z"
+    },
+    {
+      "id": "winner-0031",
+      "displayName": "SABEEHA BANU NOOR UL HAQ",
+      "country": "MU",
+      "prize": "umrah",
+      "announcedOn": "2026-12-01",
+      "winnerOrdinal": 31,
+      "announcementUrl": "https://x.com/MyNusuk/status/2127758525732454739",
+      "verifiedAt": "2026-12-01T14:03:10Z"
     }
   ]
 }
