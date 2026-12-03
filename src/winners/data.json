@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "presentationEnabled": true,
-  "updatedAt": "2026-12-03T11:08:00Z",
+  "updatedAt": "2026-12-03T13:58:51Z",
   "ramadanUmrah": {
     "startsOn": "2026-11-21",
     "endsOn": "2026-11-30",
@@ -327,6 +327,16 @@
       "winnerOrdinal": 32,
       "announcementUrl": "https://x.com/MyNusuk/status/2128117818122002542",
       "verifiedAt": "2026-12-03T11:08:00Z"
+    },
+    {
+      "id": "winner-0033",
+      "displayName": "علاء عبدالوهاب الزبيدي",
+      "country": "TN",
+      "prize": "umrah",
+      "announcedOn": "2026-12-03",
+      "winnerOrdinal": 33,
+      "announcementUrl": "https://x.com/MyNusuk/status/2128480085892080037",
+      "verifiedAt": "2026-12-03T13:58:51Z"
     }
   ]
 }
