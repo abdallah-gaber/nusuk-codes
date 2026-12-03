@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "presentationEnabled": true,
-  "updatedAt": "2026-12-01T14:03:10Z",
+  "updatedAt": "2026-12-03T11:02:28Z",
   "ramadanUmrah": {
     "startsOn": "2026-11-21",
     "endsOn": "2026-11-30",
@@ -317,6 +317,16 @@
       "winnerOrdinal": 31,
       "announcementUrl": "https://x.com/MyNusuk/status/2127758525732454739",
       "verifiedAt": "2026-12-01T14:03:10Z"
+    },
+    {
+      "id": "winner-0032",
+      "displayName": "DERYA BOZKURT",
+      "country": "TR",
+      "prize": "umrah",
+      "announcedOn": "2026-12-02",
+      "winnerOrdinal": 32,
+      "announcementUrl": "https://x.com/MyNusuk/status/2128117818122002542",
+      "verifiedAt": "2026-12-03T11:02:28Z"
     }
   ]
 }
