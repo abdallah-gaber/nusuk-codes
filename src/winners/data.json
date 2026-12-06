@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "presentationEnabled": true,
-  "updatedAt": "2026-12-05T13:46:06Z",
+  "updatedAt": "2026-12-06T14:00:02Z",
   "ramadanUmrah": {
     "startsOn": "2026-11-21",
     "endsOn": "2026-11-30",
@@ -357,6 +357,16 @@
       "winnerOrdinal": 35,
       "announcementUrl": "https://x.com/MyNusuk/status/2129203065588756979",
       "verifiedAt": "2026-12-05T13:46:06Z"
+    },
+    {
+      "id": "winner-0036",
+      "displayName": "LOKMANE SALHI",
+      "country": "DZ",
+      "prize": "umrah",
+      "announcedOn": "2026-12-06",
+      "winnerOrdinal": 36,
+      "announcementUrl": "https://x.com/MyNusuk/status/2129567310348230883",
+      "verifiedAt": "2026-12-06T14:00:02Z"
     }
   ]
 }
