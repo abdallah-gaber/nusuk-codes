@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "presentationEnabled": true,
-  "updatedAt": "2026-12-06T14:00:02Z",
+  "updatedAt": "2026-12-07T14:01:01Z",
   "ramadanUmrah": {
     "startsOn": "2026-11-21",
     "endsOn": "2026-11-30",
@@ -367,6 +367,16 @@
       "winnerOrdinal": 36,
       "announcementUrl": "https://x.com/MyNusuk/status/2129567310348230883",
       "verifiedAt": "2026-12-06T14:00:02Z"
+    },
+    {
+      "id": "winner-0037",
+      "displayName": "SHAFQAT ARA",
+      "country": "PK",
+      "prize": "umrah",
+      "announcedOn": "2026-12-07",
+      "winnerOrdinal": 37,
+      "announcementUrl": "https://x.com/MyNusuk/status/2129929000453574910",
+      "verifiedAt": "2026-12-07T14:01:01Z"
     }
   ]
 }
