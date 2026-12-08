@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "presentationEnabled": true,
-  "updatedAt": "2026-12-07T14:01:01Z",
+  "updatedAt": "2026-12-08T14:28:58Z",
   "ramadanUmrah": {
     "startsOn": "2026-11-21",
     "endsOn": "2026-11-30",
@@ -377,6 +377,16 @@
       "winnerOrdinal": 37,
       "announcementUrl": "https://x.com/MyNusuk/status/2129929000453574910",
       "verifiedAt": "2026-12-07T14:01:01Z"
+    },
+    {
+      "id": "winner-0038",
+      "displayName": "هيثم محمد سنوسي مكي",
+      "country": "EG",
+      "prize": "umrah",
+      "announcedOn": "2026-12-08",
+      "winnerOrdinal": 38,
+      "announcementUrl": "https://x.com/MyNusuk/status/2130305877496242249",
+      "verifiedAt": "2026-12-08T14:28:58Z"
     }
   ]
 }
