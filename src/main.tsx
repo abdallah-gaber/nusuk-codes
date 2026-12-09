@@ -18,6 +18,7 @@ import {
 } from "./core";
 import "./style.css";
 import { CodeList } from "./CodeList";
+import { ChannelCta } from "./ChannelCta";
 import { OfficialAppIntro, CreatorSupport } from "./CommunityLinks";
 import { getProgress } from "./discovery";
 import { formatDate, formatSeason } from "./presentation";
@@ -306,6 +307,7 @@ function App() {
       <main>
         {archived ? <>
           {finaleStats && <SeasonHero stats={finaleStats} />}
+          <ChannelCta language={language} status="archived" placement="finale" />
           <section id="winners-history" className="season-winners" aria-labelledby="winners-history-title" tabIndex={-1}>
             <Suspense fallback={<h2 id="winners-history-title">{archive.winners}</h2>}><ArchivedWinners /></Suspense>
           </section>
@@ -404,6 +406,7 @@ function App() {
             {feed?.manifest.maintenance && <p>{t("maintenance")}</p>}
           </div>
         )}
+        {!archived && <ChannelCta language={language} status="active" placement="code_browser" />}
         <details className="progress-card" onToggle={(event) => {
           if (event.currentTarget.open) analytics.track("secondary_feature_open", { locale: language, feature: "progress" });
         }}>

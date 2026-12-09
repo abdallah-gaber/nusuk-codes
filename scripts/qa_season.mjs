@@ -389,3 +389,23 @@ if (screenshotDir) {
     });
   }
 }
+
+for (const mode of ["active", "archived"]) for (const language of languageRoutes) {
+  test(`channel placement ${mode} ${language}`, async (t) => {
+    const page = await openPage(t, () => mode, {viewport: {width: language === "en" ? 1280 : 390, height: 844}});
+    await page.goto(`${origin}/${language}/`);
+    const cta = page.locator(".channel-cta");
+    await cta.waitFor();
+    assert.equal(await cta.locator("a").getAttribute("rel"), "noopener noreferrer");
+    if (mode === "active") {
+      const next = page.locator("#browser .primary").first();
+      await next.waitFor();
+      assert((await next.boundingBox()).y < (await cta.boundingBox()).y);
+    }
+    if (process.env.CHANNEL_SCREENSHOTS && ["ar","en"].includes(language)) {
+      await mkdir(process.env.CHANNEL_SCREENSHOTS, {recursive:true});
+      await cta.scrollIntoViewIfNeeded();
+      await page.screenshot({path:path.join(process.env.CHANNEL_SCREENSHOTS, mode+"-"+language+".png")});
+    }
+  });
+}

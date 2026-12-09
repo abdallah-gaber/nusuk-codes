@@ -719,3 +719,7 @@ dialog p { margin-block: 8px 12px; }
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.channel-cta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.65rem 1rem; padding:1rem; margin-block:1rem; border:1px solid var(--border); border-radius:14px; background:var(--card); }
+.channel-cta p { flex:1 1 18rem; margin:0; }
+.channel-finale { background:var(--pale); border-inline-start:4px solid var(--gold); }

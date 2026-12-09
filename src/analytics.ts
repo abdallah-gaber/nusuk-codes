@@ -6,6 +6,7 @@ export type Consent = "granted" | "denied";
 type Base = { locale: Language };
 type Source = "browser" | "search" | "creator" | "intro" | "footer" | "error" | "empty";
 export type AnalyticsEvents = {
+  next_season_channel_click: Base & { season_status: "active" | "archived"; cta_placement: import("./ChannelCta").ChannelPlacement };
   copy_code: Base & { source: "browser" | "search" | "creator" };
   next_code: Base;
   skip_code: Base;
@@ -26,12 +27,14 @@ export function productionTracking(env: TrackingEnvironment) {
     env.deployment !== "preview" && env.deployment !== "development";
 }
 const fields = {
+  season_status: ["active", "archived"], cta_placement: ["code_browser", "finale", "winners_archive"],
   locale: languages, previous_locale: languages,
   source: ["browser", "search", "creator", "intro", "footer", "error", "empty"],
   share_method: ["native", "clipboard"],
   feature: ["search", "progress", "help"],
 } as const;
 const eventFields: Record<keyof AnalyticsEvents, readonly (keyof typeof fields)[]> = {
+  next_season_channel_click: ["locale", "season_status", "cta_placement"],
   copy_code: ["locale", "source"], next_code: ["locale"], skip_code: ["locale"],
   mark_tried: ["locale"], undo_tried: ["locale"], open_nusuk: ["locale", "source"],
   language_change: ["locale", "previous_locale"], share_website: ["locale", "share_method"],
