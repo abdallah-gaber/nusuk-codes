@@ -185,6 +185,15 @@ export async function loadFeed(): Promise<Feed> {
     if (!response.ok) throw new Error("manifest");
     const manifest: Manifest = await response.json();
     validateManifest(manifest);
+    // The live manifest is authoritative, including flags outside the snapshot hash.
+    // An exact manifest match still requires validation of the locally stored bytes.
+    try {
+      const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (saved && typeof saved.raw === "string" &&
+          JSON.stringify(saved.manifest) === JSON.stringify(manifest)) {
+        return { manifest, codes: await verifySnapshot(manifest, saved.raw), cached: false };
+      }
+    } catch { /* Missing, corrupt or unavailable storage: repair from the CDN. */ }
     const res = await fetch(manifest.snapshotUrl, {
       signal: controller.signal,
     });
@@ -220,7 +229,8 @@ export function moveForward(
   order: Entry[],
   action: "next" | "tried" | "skipped",
 ) {
-  const next = order.find((entry) => !history.seen.includes(entry.code));
+  const seen = new Set(history.seen);
+  const next = order.find((entry) => !seen.has(entry.code));
   return {
     current: next?.code,
     history: {
