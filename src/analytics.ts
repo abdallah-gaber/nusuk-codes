@@ -1,3 +1,4 @@
+import { archivePath, archiveCopy } from "./winners/archive2026";
 import { languages, languagePath, pathLanguage, SITE_URL, translate, type Language } from "./i18n";
 import { campaignParameters } from "./sharing";
 
@@ -76,9 +77,9 @@ export class AnalyticsClient {
     this.language = language;
     if (!this.active || this.lastPage === language) return;
     this.lastPage = language;
-    this.safeSend("set", { page_location: sharePage(language), page_title: translate(language, "pageTitle") });
+    this.safeSend("set", { page_location: sharePage(language), page_title: pageTitle(language) });
     this.safeSend("event", "page_view", { locale: language, page_location: sharePage(language),
-      page_title: translate(language, "pageTitle"), page_referrer: safeReferrer(this.runtime.referrer()) });
+      page_title: pageTitle(language), page_referrer: safeReferrer(this.runtime.referrer()) });
   }
   setConsent(consent: Consent) {
     if (!this.eligible || !this.id) return;
@@ -99,7 +100,7 @@ export class AnalyticsClient {
         allow_ad_personalization_signals: false, cookie_domain: "none", cookie_expires: 0,
         cookie_flags: "SameSite=Lax;Secure", page_location: sharePage(this.language),
         page_referrer: safeReferrer(this.runtime.referrer()),
-        page_title: translate(this.language, "pageTitle"), ...campaignParameters(this.runtime.search()) });
+        page_title: pageTitle(this.language), ...campaignParameters(this.runtime.search()) });
       try { this.runtime.load(this.id); } catch { /* Blocked tags must never break browsing. */ }
     } else if (!this.active) {
       this.safeSend("consent", "update", { ...denied, analytics_storage: "granted" });
@@ -118,7 +119,9 @@ export class AnalyticsClient {
     try { this.runtime.send(...command); } catch { /* Analytics is optional. */ }
   }
 }
-const sharePage = (language: Language) => SITE_URL + languagePath(language);
+const archiveVisit = (language: Language) => typeof location !== "undefined" && location.pathname.replace(/index\.html$/, "").replace(/\/?$/, "/") === archivePath(language);
+const sharePage = (language: Language) => SITE_URL + (archiveVisit(language) ? archivePath(language) : languagePath(language));
+const pageTitle = (language: Language) => archiveVisit(language) ? archiveCopy[language][0] : translate(language, "pageTitle");
 function safeReferrer(value: string) {
   try {
     const url = new URL(value);

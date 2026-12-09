@@ -29,6 +29,10 @@
     }
   ],
   "rewrites": [
+    {"source": "/en/winners/2026/", "destination": "/en/winners/2026/index.html"},
+    {"source": "/ar/winners/2026/", "destination": "/ar/winners/2026/index.html"},
+    {"source": "/id/winners/2026/", "destination": "/id/winners/2026/index.html"},
+    {"source": "/ur/winners/2026/", "destination": "/ur/winners/2026/index.html"},
     {"source": "/ar", "destination": "/ar/index.html"},
     {"source": "/ar/", "destination": "/ar/index.html"},
     {"source": "/en", "destination": "/en/index.html"},

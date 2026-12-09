@@ -409,3 +409,22 @@ for (const mode of ["active", "archived"]) for (const language of languageRoutes
     }
   });
 }
+
+for (const mode of ["active","archived"]) for (const language of languageRoutes) {
+  test(`permanent archive ${mode} ${language} without JavaScript`, async (t) => {
+    const page = await openPage(t, () => mode, {javaScriptEnabled:false, viewport:{width:language === "ar" ? 390 : 1280,height:844}});
+    const url = `${origin}/${language}/winners/2026/`;
+    const res = await page.goto(url);
+    assert.equal(res.status(),200);
+    assert((await page.title()).includes(await page.locator("h1").innerText()));
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"),url);
+    assert.equal(await page.locator('link[rel="alternate"]').count(),5);
+    assert.deepEqual((await page.locator("li a").evaluateAll(as => as.map(a => a.href))).sort(),records.map(w => w.announcementUrl).sort());
+    assert.equal(await page.locator("li bdi").count(),records.length);
+    assert.equal(await page.locator(".channel-cta a").count(),1);
+    if (mode === "active" && process.env.ARCHIVE_SCREENSHOTS && ["ar","en"].includes(language)) {
+      await mkdir(process.env.ARCHIVE_SCREENSHOTS,{recursive:true});
+      await page.screenshot({path:path.join(process.env.ARCHIVE_SCREENSHOTS,language+".png")});
+    }
+  });
+}

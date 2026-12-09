@@ -1,3 +1,5 @@
+import { archivePath } from "./src/winners/archive2026";
+import { archiveDocument } from "./src/winners/archiveDocument";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -35,12 +37,19 @@ function languagePages(): Plugin {
       for (const language of languages) {
         const folder = resolve(output, language);
         mkdirSync(folder, { recursive: true });
+        const archiveFolder = resolve(output, "." + archivePath(language));
+        mkdirSync(archiveFolder, { recursive: true });
+        const client = Object.values(bundle).find(asset => asset.type === "chunk" && asset.name === "archiveClient");
+        if (!client) throw new Error("Missing archive client");
+        const css = [...String(index.source).matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map(match => match[1]);
+        writeFileSync(resolve(archiveFolder, "index.html"), archiveDocument(language, validateWinners(winners), seasonStatus, css, "/" + client.fileName, process.env.VERCEL_ENV === "preview"));
         writeFileSync(resolve(folder, "index.html"), localizedHtml(String(index.source), language, process.env.VERCEL_ENV === "preview", archived));
       }
     },
   };
 }
 export default defineConfig({
+  build: {rollupOptions: {input: {index:resolve("index.html"), archiveClient:resolve("src/winners/archiveClient.tsx")}}},
   define: {
     "import.meta.env.VITE_DEPLOYMENT_ENV": JSON.stringify(process.env.VERCEL_ENV || ""),
     __SEASON_STATUS__: JSON.stringify(seasonStatus),

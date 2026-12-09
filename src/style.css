@@ -723,3 +723,9 @@ dialog p { margin-block: 8px 12px; }
 .channel-cta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.65rem 1rem; padding:1rem; margin-block:1rem; border:1px solid var(--border); border-radius:14px; background:var(--card); }
 .channel-cta p { flex:1 1 18rem; margin:0; }
 .channel-finale { background:var(--pale); border-inline-start:4px solid var(--gold); }
+.permanent-winners h1 { font-size:clamp(1.6rem,5vw,2.6rem); line-height:1.25; }
+.permanent-winners ol { padding:0; margin-block:1rem; }
+.permanent-winners li { padding: .75rem 1rem; border-block-end:1px solid var(--border); background:var(--card); }
+.permanent-winners li a { display:block; text-decoration:underline; padding-block:.55rem; }
+.permanent-winners nav { display:flex; flex-wrap:wrap; gap:1rem; }
+.permanent-winners nav a { padding-block:.75rem; text-decoration:underline; }

@@ -5,7 +5,7 @@ Production stays Active until the owner confirms the final official winner and c
 | Order | Work | Review status |
 |---|---|---|
 | 1 | WhatsApp community channel | Implemented for review |
-| 2 | Permanent winners archive | Planned |
+| 2 | Permanent winners archive | Implemented for review |
 | 3 | Localized SEO and freshness | Planned |
 | 4 | Optional season feedback | Planned |
 | 5 | Measured technical improvements | Planned |
