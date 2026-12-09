@@ -32,7 +32,7 @@ describe("translation coverage", () => {
   });
   it.each([
     ["en", "Community-shared codes · Check in Nusuk", "aren’t guaranteed", "unaffiliated with Nusuk"],
-    ["ar", "أكواد شاركها المجتمع · جرّبها في نسك", "مش مضمونة", "غير تابع لنسك"],
+    ["ar", "أكواد شاركها المجتمع · جرّبها في نسك", "غير مضمونة", "غير تابع لنسك"],
     ["id", "Kode dari komunitas · Cek di Nusuk", "tidak dijamin", "tidak berafiliasi dengan Nusuk"],
     ["ur", "کمیونٹی کے شیئر کردہ کوڈز · نسک میں آزمائیں", "ضمانت نہیں", "نسک سے وابستہ نہیں"],
   ] as const)("%s directs code checks to Nusuk and retains the essential disclosures", (language, heading, caveat, independence) => {

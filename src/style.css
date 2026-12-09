@@ -729,3 +729,4 @@ dialog p { margin-block: 8px 12px; }
 .permanent-winners li a { display:block; text-decoration:underline; padding-block:.55rem; }
 .permanent-winners nav { display:flex; flex-wrap:wrap; gap:1rem; }
 .permanent-winners nav a { padding-block:.75rem; text-decoration:underline; }
+.trust-link { text-decoration:underline; }

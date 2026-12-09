@@ -36,3 +36,9 @@ PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node --test scripts/qa_season.mj
 
 - [Active English desktop footer with keyboard focus](qa/technical-seo/active-en-footer.png)
 - [Archived Arabic mobile footer in dark mode with keyboard focus](qa/technical-seo/archived-ar-footer.png)
+
+## December close-out review
+
+PR #41 already corrected explicit locale aliases and introduced crawlable language links. Later changes through winner 39 did not replace those fixes. The close-out keeps root detection, x-default and homepage canonicals unchanged. Ask the property owner for current URL Inspection exports for the root and four locale URLs, including last crawl, submitted and Google-selected canonical, indexing reason and referring sitemap. Compare the crawl date with #41's deployment and distinguish the live test from the indexed copy before proposing a routing change.
+
+The freshness notice uses the manifest generation time for the published snapshot. The CDN deployment timestamp is not recorded there. Each listed observation date identifies when the project observed that code. Neither timestamp establishes redemption validity. The primary code card links directly to the sources and safety section after the browsing controls. The independent project disclosure remains in the footer and static HTML.

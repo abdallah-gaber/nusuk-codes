@@ -392,7 +392,7 @@ function App() {
                 {t("officialLink")} <span aria-hidden="true">↗</span>
                 <span className="sr-only"> {t("newWindow")}</span>
               </a>
-              <p id="official-help" className="official-help">{t("officialHelp")}</p>
+              <p id="official-help" className="official-help">{t("officialHelp")} <a className="trust-link" href="#sources">{t("sourceNav")}</a></p>
               <p className="code-notice" role="status">{codeNotice && t(codeNotice)}</p>
             </>
           )}

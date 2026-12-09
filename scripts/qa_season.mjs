@@ -428,3 +428,17 @@ for (const mode of ["active","archived"]) for (const language of languageRoutes)
     }
   });
 }
+
+for (const language of languageRoutes) test(`freshness and sources ${language}`, async t => {
+  const page = await openPage(t, () => "active", {viewport:{width:language === "en" ? 1280 : 390,height:844}});
+  await page.clock.setFixedTime(new Date(Date.parse(manifest.generatedAt) + 9*86400000));
+  await page.goto(`${origin}/${language}/`);
+  await page.locator(".trust-link").click();
+  assert(page.url().endsWith("#sources"));
+  await page.locator(".source-detail bdi").waitFor();
+  assert(await page.locator(".banner").innerText());
+  if (process.env.FRESH_SCREENSHOTS && ["ar","en"].includes(language)) {
+    await mkdir(process.env.FRESH_SCREENSHOTS,{recursive:true});
+    await page.screenshot({path:path.join(process.env.FRESH_SCREENSHOTS,language+".png")});
+  }
+});
