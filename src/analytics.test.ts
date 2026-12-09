@@ -90,6 +90,12 @@ describe("consent-gated production analytics", () => {
     client.setConsent("denied"); expect(click()).toBe(false);
     expect(runtime.send.mock.calls.filter(args => args[1] === "next_season_channel_click")).toHaveLength(1);
   });
+  it("reports a failed feedback enqueue and rejects free-text answers", () => {
+    const {client,runtime}=fixture(); client.setConsent("granted");
+    runtime.send.mockImplementation(() => {throw Error("blocked");});
+    expect(client.track("season_feedback",{locale:"en",key_outcome:"none",future_preference:"recent_codes"})).toBe(false);
+    expect(eventPayload("season_feedback",{locale:"en",key_outcome:"private answer",future_preference:"recent_codes"})).toBeUndefined();
+  });
   it("allows browsing when tag loading or send is blocked", () => {
     const { client, runtime } = fixture();
     runtime.load.mockImplementation(() => { throw new Error("network"); });
@@ -109,6 +115,7 @@ describe("consent-gated production analytics", () => {
 });
 describe("bounded non-sensitive events", () => {
   const samples: { [N in keyof AnalyticsEvents]: AnalyticsEvents[N] } = {
+    season_feedback: {locale:"en", key_outcome:"not_tried", future_preference:"satisfied"},
     next_season_channel_click: { locale: "ar", season_status: "active", cta_placement: "code_browser" },
     copy_code: { locale: "en", source: "browser" }, next_code: { locale: "en" },
     skip_code: { locale: "en" }, mark_tried: { locale: "en" }, undo_tried: { locale: "en" },

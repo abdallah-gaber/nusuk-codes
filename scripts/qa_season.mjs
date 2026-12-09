@@ -1,4 +1,4 @@
-/* global document, DOMParser, localStorage, innerWidth */
+/* global document, DOMParser, localStorage, innerWidth, window */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -441,4 +441,24 @@ for (const language of languageRoutes) test(`freshness and sources ${language}`,
     await mkdir(process.env.FRESH_SCREENSHOTS,{recursive:true});
     await page.screenshot({path:path.join(process.env.FRESH_SCREENSHOTS,language+".png")});
   }
+});
+
+for (const language of languageRoutes) test(`season survey ${language}`, async t => {
+  const page = await openPage(t, () => "active",{viewport:{width:language === "en" ? 1280 : 390,height:844}});
+  await page.goto(`${origin}/${language}/`);
+  const form = page.locator(".season-feedback form");
+  await form.locator('[value="one_or_two"]').check();
+  await form.locator('[value="community_reports"]').check();
+  assert(await form.locator('[type="submit"]').isDisabled());
+  if (process.env.SURVEY_SCREENSHOTS && ["ar","en"].includes(language)) {
+    await mkdir(process.env.SURVEY_SCREENSHOTS,{recursive:true});
+    await page.locator(".season-feedback").screenshot({path:path.join(process.env.SURVEY_SCREENSHOTS,language+".png")});
+  }
+  await form.locator(".privacy-link").click();
+  await page.locator("#analytics-preferences button").first().click();
+  await form.locator('[type="submit"]').click();
+  assert.deepEqual(await page.evaluate(() => Array.from(window.dataLayer || []).filter(a => a[1] === "season_feedback").map(a => a[2])),[{locale:language,key_outcome:"one_or_two",future_preference:"community_reports"}]);
+  await page.reload();
+  await page.locator("#analytics-preferences").waitFor();
+  assert.equal(await page.locator(".season-feedback").count(),0);
 });

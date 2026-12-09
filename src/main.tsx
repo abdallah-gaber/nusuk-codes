@@ -1,3 +1,4 @@
+import { SeasonFeedback } from "./SeasonFeedback";
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Analytics } from "@vercel/analytics/react";
@@ -540,6 +541,7 @@ function App() {
           <a href={whatsappUrl(language, shareText)} target="_blank" rel="noopener noreferrer">{t("shareWhatsApp")} <span className="sr-only">{t("newWindow")}</span></a></div>
         </section>
         {!archived && <CreatorSupport consent={consent} onCopy={(code) => void copy(code, "creatorCopied", "creator")} />}
+        <SeasonFeedback consent={consent}/>
         <AnalyticsPreferences consent={consent} onChoose={choose} />
       </main>
       <footer>

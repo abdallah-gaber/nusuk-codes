@@ -1,3 +1,4 @@
+import { keyOutcomes, futurePreferences, type Outcome, type Preference } from "./feedback";
 import { archivePath, archiveCopy } from "./winners/archive2026";
 import { languages, languagePath, pathLanguage, SITE_URL, translate, type Language } from "./i18n";
 import { campaignParameters } from "./sharing";
@@ -7,6 +8,7 @@ export type Consent = "granted" | "denied";
 type Base = { locale: Language };
 type Source = "browser" | "search" | "creator" | "intro" | "footer" | "error" | "empty";
 export type AnalyticsEvents = {
+  season_feedback: Base & {key_outcome: Outcome; future_preference: Preference};
   next_season_channel_click: Base & { season_status: "active" | "archived"; cta_placement: import("./ChannelCta").ChannelPlacement };
   copy_code: Base & { source: "browser" | "search" | "creator" };
   next_code: Base;
@@ -28,6 +30,7 @@ export function productionTracking(env: TrackingEnvironment) {
     env.deployment !== "preview" && env.deployment !== "development";
 }
 const fields = {
+  key_outcome:keyOutcomes, future_preference:futurePreferences,
   season_status: ["active", "archived"], cta_placement: ["code_browser", "finale", "winners_archive"],
   locale: languages, previous_locale: languages,
   source: ["browser", "search", "creator", "intro", "footer", "error", "empty"],
@@ -35,6 +38,7 @@ const fields = {
   feature: ["search", "progress", "help"],
 } as const;
 const eventFields: Record<keyof AnalyticsEvents, readonly (keyof typeof fields)[]> = {
+  season_feedback: ["locale","key_outcome","future_preference"],
   next_season_channel_click: ["locale", "season_status", "cta_placement"],
   copy_code: ["locale", "source"], next_code: ["locale"], skip_code: ["locale"],
   mark_tried: ["locale"], undo_tried: ["locale"], open_nusuk: ["locale", "source"],
@@ -112,11 +116,10 @@ export class AnalyticsClient {
     if (!this.active) return false;
     const payload = eventPayload(name, input);
     if (!payload) return false;
-    this.safeSend("event", name, payload);
-    return true;
+    return this.safeSend("event", name, payload);
   }
   private safeSend(...command: unknown[]) {
-    try { this.runtime.send(...command); } catch { /* Analytics is optional. */ }
+    try { this.runtime.send(...command); return true; } catch { return false; }
   }
 }
 const archiveVisit = (language: Language) => typeof location !== "undefined" && location.pathname.replace(/index\.html$/, "").replace(/\/?$/, "/") === archivePath(language);
