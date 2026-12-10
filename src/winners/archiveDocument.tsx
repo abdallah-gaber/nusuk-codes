@@ -9,7 +9,7 @@ import { orderedWinners, winnerStats, type WinnersArchive } from "./data";
 import { winnersLabels } from "./labels";
 import type { SeasonStatus } from "../season";
 
-export function archiveDocument(lang: Language, data: WinnersArchive, status: SeasonStatus, css: string[], js: string, preview: boolean) {
+export function archiveDocument(lang: Language, data: WinnersArchive, status: SeasonStatus, css: string[], js: string, preview: boolean, releaseRecovery: string) {
   const [title, active, ended] = archiveCopy[lang];
   const description = status === "active" ? active : ended;
   const labels = winnersLabels[lang];
@@ -21,6 +21,7 @@ export function archiveDocument(lang: Language, data: WinnersArchive, status: Se
 
   return "<!doctype html>" + renderToStaticMarkup(<html lang={lang} dir={direction(lang)}><head>
     <meta charSet="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script dangerouslySetInnerHTML={{ __html: releaseRecovery }} />
     <title>{title + " · " + translate(lang, "brand")}</title><meta name="description" content={description + " " + labels.partial} />
     <link rel="canonical" href={SITE_URL + archivePath(lang)} />
     {languages.map(language => <link key={language} rel="alternate" hrefLang={language} href={SITE_URL + archivePath(language)} />)}
