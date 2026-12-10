@@ -122,7 +122,7 @@ describe("localized rendering and crawler metadata", () => {
     for (const language of languages) for (const suffix of ["", "/"]) {
       expect(config.rewrites).toContainEqual({ source: "/" + language + suffix, destination: "/" + language + "/index.html" });
     }
-    expect(config.rewrites).toHaveLength(12);
+    expect(config.rewrites.filter(({source}: {source: string}) => !source.startsWith("/assets/"))).toHaveLength(12);
     expect(config.headers[0].source).toBe("/data/manifest.json");
     expect(config.headers[1].source).toBe("/data/codes.:hash.json");
   });

@@ -29,6 +29,8 @@
     }
   ],
   "rewrites": [
+    {"source": "/assets/index-D1ubBwTV.js", "destination": "/release-recovery.js"},
+    {"source": "/assets/Winners-C_eodhif.js", "destination": "/release-recovery.js"},
     {"source": "/en/winners/2026/", "destination": "/en/winners/2026/index.html"},
     {"source": "/ar/winners/2026/", "destination": "/ar/winners/2026/index.html"},
     {"source": "/id/winners/2026/", "destination": "/id/winners/2026/index.html"},
