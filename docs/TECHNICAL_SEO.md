@@ -36,3 +36,11 @@ PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node --test scripts/qa_season.mj
 
 - [Active English desktop footer with keyboard focus](qa/technical-seo/active-en-footer.png)
 - [Archived Arabic mobile footer in dark mode with keyboard focus](qa/technical-seo/archived-ar-footer.png)
+
+## Deferred root and English canonical investigation
+
+The owner confirms the root and English canonical mismatch. The recorded URL Inspection evidence above shows Google selecting `/` for `/en/` while `/en/` declares itself. The static Arabic canonical on the root and the post-JavaScript locale canonical are separate observations. Keep the investigation separate from this release. Root language selection, explicit locale aliases, homepage canonicals and the root `x-default` stay as shipped after PR #41. The sitemap and routing additions in this release serve the new season-specific winners pages.
+
+For the separate investigation, retain the existing Search Console evidence. Compare the latest indexed smartphone render and live inspection for `/` and `/en/` with the submitted sitemap and English landing traffic before proposing a fix. Record the crawl date, user-declared and Google-selected canonical, and indexing reason. Investigate the other locale URLs only if there is evidence of wider consolidation.
+
+The freshness notice uses the manifest generation time for the published snapshot. The CDN deployment timestamp is not recorded there. Each observation date identifies when the project observed that code. Neither timestamp establishes redemption validity.

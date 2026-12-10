@@ -117,6 +117,22 @@ describe("CDN failure and cache fallback", () => {
     expect(cached.manifest.generatedAt).toBe(manifest.generatedAt);
     expect(cached.manifest.season).toBe(manifest.season);
   });
+  it("revalidates matching cache bytes, repairs corruption and respects manifest-only changes", async () => {
+    let saved = JSON.stringify({manifest,raw});
+    const write = vi.fn((_key: string, value: string) => {saved = value;});
+    vi.stubGlobal("localStorage",{getItem: () => saved, setItem: write});
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify(manifest)));
+    vi.stubGlobal("fetch",fetcher);
+    expect((await loadFeed()).cached).toBe(false);
+    expect(fetcher).toHaveBeenCalledTimes(1); expect(write).not.toHaveBeenCalled();
+    saved = JSON.stringify({manifest,raw:raw+"x"});
+    fetcher.mockResolvedValueOnce(new Response(JSON.stringify(manifest))).mockResolvedValueOnce(new Response(raw));
+    await loadFeed(); expect(write).toHaveBeenCalledTimes(1);
+    const updated={...manifest,maintenance:true};
+    fetcher.mockResolvedValueOnce(new Response(JSON.stringify(updated))).mockResolvedValueOnce(new Response(raw));
+    expect((await loadFeed()).manifest.maintenance).toBe(true);
+    expect(JSON.parse(saved).manifest).toEqual(updated);
+  });
   it("fails gracefully without a cache and rejects corrupted cached data", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     vi.stubGlobal("localStorage", {
@@ -142,6 +158,17 @@ describe("CDN failure and cache fallback", () => {
 });
 
 describe("explicit next, skip and tried transitions", () => {
+  it("matches the original first-unseen rule after sparse imported history and undo", async () => {
+    const order = shuffled(await verifySnapshot(manifest,raw),42);
+    const history = {...newHistory(),seen:order.filter((_,i) => i!==987).map(e => e.code)};
+    const expected = order.find(e => !history.seen.includes(e.code))!.code;
+    for(const action of ["next","skipped","tried"] as const) {
+      const first = moveForward(history,history.seen.at(-1),order,action);
+      expect(first.current).toBe(expected);
+      expect(moveForward(first.history,first.current,order,"next").current).toBeUndefined();
+      expect(moveForward(history,history.seen.at(-1),order,action)).toEqual(first);
+    }
+  });
   it("does not repeat seen codes, records separate annotations, and exhausts", async () => {
     const codes = (await verifySnapshot(manifest, raw)).slice(0, 3);
     let state = {

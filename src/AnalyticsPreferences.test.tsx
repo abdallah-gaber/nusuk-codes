@@ -32,6 +32,8 @@ describe("discoverable nonblocking analytics preferences", () => {
     expect(html).toContain(translate(language, "privacyNav"));
     expect(html).toContain(translate(language, "analyticsTitle"));
     expect(html).toContain(translate(language, "analyticsDisclosure"));
+    expect(html).toContain(translate(language, "edgeAnalyticsDisclosure"));
+    expect(html).toContain("https://www.cloudflare.com/privacypolicy/");
     expect(html).toContain(translate(language, "analyticsAccept"));
     expect(html).toContain(translate(language, "analyticsReject"));
     const banner = html.match(/<section class="consent-banner"[\s\S]*?<\/section>/)?.[0] || "";

@@ -5,7 +5,7 @@ import { CreatorSupport, OfficialAppIntro } from "./CommunityLinks";
 describe("official app and optional creator support", () => {
   it("uses the unpersonalized official destination for the introduction", () => {
     const html = renderToStaticMarkup(<OfficialAppIntro />);
-    expect(html).toContain("أول مرة تستخدم تحدي نسك؟");
+    expect(html).toContain("كيف تبدأ المشاركة في تحدي نسك؟");
     expect(html).toContain('href="https://services.nusuk.sa/app"');
     expect(html).not.toContain("?p=");
     expect(html).not.toContain("NG-dX626jFL");

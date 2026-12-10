@@ -32,7 +32,7 @@ describe("translation coverage", () => {
   });
   it.each([
     ["en", "Community-shared codes · Check in Nusuk", "aren’t guaranteed", "unaffiliated with Nusuk"],
-    ["ar", "أكواد شاركها المجتمع · جرّبها في نسك", "مش مضمونة", "غير تابع لنسك"],
+    ["ar", "أكواد شاركها المجتمع · جرّبها في نسك", "غير مضمونة", "غير تابع لنسك"],
     ["id", "Kode dari komunitas · Cek di Nusuk", "tidak dijamin", "tidak berafiliasi dengan Nusuk"],
     ["ur", "کمیونٹی کے شیئر کردہ کوڈز · نسک میں آزمائیں", "ضمانت نہیں", "نسک سے وابستہ نہیں"],
   ] as const)("%s directs code checks to Nusuk and retains the essential disclosures", (language, heading, caveat, independence) => {
@@ -122,7 +122,7 @@ describe("localized rendering and crawler metadata", () => {
     for (const language of languages) for (const suffix of ["", "/"]) {
       expect(config.rewrites).toContainEqual({ source: "/" + language + suffix, destination: "/" + language + "/index.html" });
     }
-    expect(config.rewrites).toHaveLength(8);
+    expect(config.rewrites).toHaveLength(12);
     expect(config.headers[0].source).toBe("/data/manifest.json");
     expect(config.headers[1].source).toBe("/data/codes.:hash.json");
   });

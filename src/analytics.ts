@@ -1,3 +1,5 @@
+import { keyOutcomes, futurePreferences, type Outcome, type Preference } from "./feedback";
+import { archivePath, archiveCopy } from "./winners/archive2026";
 import { languages, languagePath, pathLanguage, SITE_URL, translate, type Language } from "./i18n";
 import { campaignParameters } from "./sharing";
 
@@ -6,6 +8,11 @@ export type Consent = "granted" | "denied";
 type Base = { locale: Language };
 type Source = "browser" | "search" | "creator" | "intro" | "footer" | "error" | "empty";
 export type AnalyticsEvents = {
+  season_feedback_prompt_view: Base;
+  season_feedback_prompt_open: Base;
+  season_feedback_prompt_dismiss: Base;
+  season_feedback: Base & {key_outcome: Outcome; future_preference: Preference};
+  next_season_channel_click: Base & { season_status: "active" | "archived"; cta_placement: import("./ChannelCta").ChannelPlacement };
   copy_code: Base & { source: "browser" | "search" | "creator" };
   next_code: Base;
   skip_code: Base;
@@ -26,12 +33,19 @@ export function productionTracking(env: TrackingEnvironment) {
     env.deployment !== "preview" && env.deployment !== "development";
 }
 const fields = {
+  key_outcome:keyOutcomes, future_preference:futurePreferences,
+  season_status: ["active", "archived"], cta_placement: ["code_browser", "finale", "winners_archive"],
   locale: languages, previous_locale: languages,
   source: ["browser", "search", "creator", "intro", "footer", "error", "empty"],
   share_method: ["native", "clipboard"],
   feature: ["search", "progress", "help"],
 } as const;
 const eventFields: Record<keyof AnalyticsEvents, readonly (keyof typeof fields)[]> = {
+  season_feedback_prompt_view: ["locale"],
+  season_feedback_prompt_open: ["locale"],
+  season_feedback_prompt_dismiss: ["locale"],
+  season_feedback: ["locale","key_outcome","future_preference"],
+  next_season_channel_click: ["locale", "season_status", "cta_placement"],
   copy_code: ["locale", "source"], next_code: ["locale"], skip_code: ["locale"],
   mark_tried: ["locale"], undo_tried: ["locale"], open_nusuk: ["locale", "source"],
   language_change: ["locale", "previous_locale"], share_website: ["locale", "share_method"],
@@ -73,9 +87,9 @@ export class AnalyticsClient {
     this.language = language;
     if (!this.active || this.lastPage === language) return;
     this.lastPage = language;
-    this.safeSend("set", { page_location: sharePage(language), page_title: translate(language, "pageTitle") });
+    this.safeSend("set", { page_location: sharePage(language), page_title: pageTitle(language) });
     this.safeSend("event", "page_view", { locale: language, page_location: sharePage(language),
-      page_title: translate(language, "pageTitle"), page_referrer: safeReferrer(this.runtime.referrer()) });
+      page_title: pageTitle(language), page_referrer: safeReferrer(this.runtime.referrer()) });
   }
   setConsent(consent: Consent) {
     if (!this.eligible || !this.id) return;
@@ -96,7 +110,7 @@ export class AnalyticsClient {
         allow_ad_personalization_signals: false, cookie_domain: "none", cookie_expires: 0,
         cookie_flags: "SameSite=Lax;Secure", page_location: sharePage(this.language),
         page_referrer: safeReferrer(this.runtime.referrer()),
-        page_title: translate(this.language, "pageTitle"), ...campaignParameters(this.runtime.search()) });
+        page_title: pageTitle(this.language), ...campaignParameters(this.runtime.search()) });
       try { this.runtime.load(this.id); } catch { /* Blocked tags must never break browsing. */ }
     } else if (!this.active) {
       this.safeSend("consent", "update", { ...denied, analytics_storage: "granted" });
@@ -108,14 +122,15 @@ export class AnalyticsClient {
     if (!this.active) return false;
     const payload = eventPayload(name, input);
     if (!payload) return false;
-    this.safeSend("event", name, payload);
-    return true;
+    return this.safeSend("event", name, payload);
   }
   private safeSend(...command: unknown[]) {
-    try { this.runtime.send(...command); } catch { /* Analytics is optional. */ }
+    try { this.runtime.send(...command); return true; } catch { return false; }
   }
 }
-const sharePage = (language: Language) => SITE_URL + languagePath(language);
+const archiveVisit = (language: Language) => typeof location !== "undefined" && location.pathname.replace(/index\.html$/, "").replace(/\/?$/, "/") === archivePath(language);
+const sharePage = (language: Language) => SITE_URL + (archiveVisit(language) ? archivePath(language) : languagePath(language));
+const pageTitle = (language: Language) => archiveVisit(language) ? archiveCopy[language][0] : translate(language, "pageTitle");
 function safeReferrer(value: string) {
   try {
     const url = new URL(value);
