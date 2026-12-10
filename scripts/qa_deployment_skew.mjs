@@ -1,7 +1,7 @@
-/* global localStorage, sessionStorage */
+/* global fetch, localStorage, sessionStorage */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
@@ -107,5 +107,69 @@ for (const [cachedEntry, freshDocument] of [[false, true], [true, true], [false,
     assert.match(missingAssets[0], cachedEntry ? /\/Winners-.*\.js$/ : /\/index-.*\.js$/);
     assert.deepEqual(await page.evaluate(saved), beforeSkew);
     assert.deepEqual(errors, []);
+  });
+}
+
+for (const prefix of ["index-", "Winners-"]) {
+  test(`refreshes a cached 404 for the current ${prefix === "index-" ? "entry" : "winners chunk"}`, async t => {
+    const assets = await readdir(join(builds.current, "assets"));
+    const filename = assets.find(name => name.startsWith(prefix) && name.endsWith(".js"));
+    assert.ok(filename, `Expected a built ${prefix} asset`);
+    const asset = "/assets/" + filename;
+    const requests = [];
+    const pages = [];
+    let failing = false;
+    const server = createServer(async (request, response) => {
+      const url = new URL(request.url, "http://localhost");
+      if (url.pathname === "/en/") pages.push(url.searchParams.has(marker));
+      const pathname = url.pathname === "/en/" ? "/en/index.html" : url.pathname;
+      if (url.pathname === asset) {
+        requests.push({ status: failing ? 404 : 200, cache: request.headers["cache-control"] });
+        if (failing) {
+          response.writeHead(404, {
+            "Content-Type": "text/plain", "Cache-Control": "public, max-age=14400, must-revalidate",
+          }).end("Asset not yet available");
+          return;
+        }
+      }
+      try {
+        const body = await readFile(join(builds.current, pathname));
+        response.writeHead(200, {
+          "Content-Type": types[extname(pathname)] ?? "application/octet-stream",
+          "Cache-Control": url.pathname === asset ? "public, max-age=31536000, immutable" : "no-store",
+        }).end(body);
+      } catch {
+        response.writeHead(404, { "Cache-Control": "no-store" }).end();
+      }
+    });
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    t.after(() => server.close());
+    const context = await browser.newContext({ ...devices["Pixel 7"], reducedMotion: "reduce" });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    const location = `http://127.0.0.1:${server.address().port}/en/?ref=returning#browser`;
+    // Start on a same-origin static document without starting the app.
+    await page.goto(location.replace("/en/?", "/en/winners/2026/index.html?"));
+    await page.evaluate(() => {
+      localStorage.setItem("nusuk:theme", "dark");
+      sessionStorage.setItem("nusuk:analytics-consent:v1", "denied");
+    });
+    failing = true;
+    // Use an actual HTTP response and Chrome's cache with no request routing.
+    assert.equal(await page.evaluate(async path => (await fetch(path)).status, asset), 404);
+    failing = false;
+    assert.equal(await page.evaluate(async path => (await fetch(path)).status, asset), 404);
+    assert.equal(requests.length, 1, "Chrome reused the 404 while the origin could serve 200");
+    await page.goto(location);
+    await page.locator("#winners-title").waitFor({ state: "attached" });
+    await page.locator("#browser h3").first().waitFor();
+    await page.waitForURL(location);
+    assert.deepEqual(pages, [false, true]);
+    assert.deepEqual(requests.map(request => request.status), [404, 200]);
+    assert.equal(requests[1].cache, "no-cache");
+    assert.deepEqual(await page.evaluate(() => [
+      localStorage.getItem("nusuk:theme"), sessionStorage.getItem("nusuk:analytics-consent:v1"),
+    ]), ["dark", "denied"]);
   });
 }
