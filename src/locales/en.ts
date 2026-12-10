@@ -153,6 +153,8 @@ export const en = {
   "consentDecline": "Decline",
   "privacyNav": "Privacy",
   "analyticsTitle": "Analytics and privacy",
+  "edgeAnalyticsPolicy": "Cloudflare privacy policy",
+  "edgeAnalyticsDisclosure": "Cloudflare Web Analytics measures page performance separately, including when Google Analytics is declined.",
   "analyticsDisclosure": "Our analytics events do not send codes or your history. Vercel measures page views separately. Google Analytics is optional. With consent, it receives technical data and uses session cookies to measure interactions. You can withdraw consent here at any time.",
   "analyticsChoice": "Allow optional Google Analytics? Browsing works without consent.",
   "analyticsGranted": "Google Analytics is enabled with your consent.",

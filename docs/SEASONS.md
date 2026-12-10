@@ -54,3 +54,7 @@ PLAYWRIGHT_MODULE=/tmp/nusuk-browser-qa/node_modules/playwright/index.mjs node -
 ```
 
 A future edition requires its own reviewed activation and data plan. Keep this historical snapshot and local history scoped to `nov-2026`.
+
+### Close-out acceptance gate
+
+Follow the [stacked PR handoff](SEASON_CLOSEOUT.md) and [analytics export runbook](SEASON_ANALYTICS_EXPORT.md). Before the owner promotes a closure release, check the final reviewed dataset in both builds. In Archived, confirm each locale homepage links to its permanent winners page. Load those pages with JavaScript disabled and check the final record and announcement, status, self-canonical, language alternates, sitemap and channel destination. In the same browser profile, switch back to Active and confirm that it resumes the same code and privacy choice. Repeat the smoke test after an actual promotion or rollback. Keep the ID of the last healthy Active deployment and its snapshot hash in the release notes.

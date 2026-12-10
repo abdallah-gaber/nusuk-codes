@@ -151,6 +151,8 @@ export const ar = {
   "consentDecline": "رفض",
   "privacyNav": "الخصوصية",
   "analyticsTitle": "التحليلات والخصوصية",
+  "edgeAnalyticsPolicy": "سياسة خصوصية Cloudflare",
+  "edgeAnalyticsDisclosure": "تقيس خدمة Cloudflare Web Analytics أداء الصفحات بشكل مستقل، حتى عند رفض تحليلات Google.",
   "analyticsDisclosure": "سجلك وأكوادك لا تُرسل في أحداث التحليلات. تقيس Vercel زيارات الصفحات بشكل منفصل. Google Analytics اختياري؛ عند موافقتك يستقبل بيانات تقنية ويستخدم ملفات تعريف ارتباط للجلسة لقياس التفاعل. يمكنك سحب موافقتك هنا في أي وقت.",
   "analyticsChoice": "السماح بتحليلات Google الاختيارية؟ التصفح متاح بدون موافقة.",
   "analyticsGranted": "تحليلات Google مفعلة بموافقتك.",

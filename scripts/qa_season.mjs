@@ -22,7 +22,7 @@ const { codes } = await readJson("public" + manifest.snapshotUrl);
 const historyKey = `nusuk:history:${manifest.season}:v1`;
 const languageKey = "nusuk:language:v1";
 const consentKey = "nusuk:analytics-consent:v1";
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
+const types = { ".html": "text/html", ".xml": "application/xml", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
 const localeMatrix = {
   en: ["en", "ltr", "The 2026 Nusuk Challenge has come to a close", "View all winners", "Show fewer winners"],
   ar: ["ar-EG", "rtl", "اختُتم تحدي نسك لعام ٢٠٢٦", "عرض جميع الفائزين", "عرض عدد أقل من الفائزين"],
@@ -253,7 +253,7 @@ for (const [language, [locale, dir, title, viewAll, showFewer]] of Object.entrie
     assert.equal(await page.locator("dialog[open], .winners-banner, .next-code, a[href*='?p=27']").count(), 0);
     assert.equal(await page.locator(".consent-banner").count(), 0);
     assert.equal(await page.evaluate((key) => localStorage.getItem(key), consentKey), "denied");
-    await page.locator(".privacy-link").click();
+    await page.locator("header .privacy-link").click();
     assert.equal(await page.locator("#analytics-preferences").getAttribute("open"), "");
     assert.equal(await page.locator(".preference-actions button").count(), 2);
     await page.locator(".season-hero a[href='#winners-history']").press("Enter");
@@ -462,3 +462,49 @@ for (const language of languageRoutes) test(`season survey ${language}`, async t
   await page.locator("#analytics-preferences").waitFor();
   assert.equal(await page.locator(".season-feedback").count(),0);
 });
+
+for (const language of languageRoutes) {
+  for (const width of [390, 1280]) for (const colorScheme of ["light", "dark"]) {
+    for (const reducedMotion of ["reduce", "no-preference"]) {
+      test(`closure matrix ${language} ${width} ${colorScheme} ${reducedMotion}`, async (t) => {
+        const viewport = { width, height: 900 };
+        const page = await openPage(t, () => "archived", { viewport, colorScheme, reducedMotion });
+        const home = `${origin}/${language}/`;
+        const permanent = home + "winners/2026/";
+        await page.goto(home);
+        await page.locator(".season-stats").waitFor();
+        await assertHeroStats(page, records, localeMatrix[language][0]);
+        assert.equal(await page.locator("html").getAttribute("dir"), localeMatrix[language][1]);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.equal(await page.locator(".copy-code, .next-code").count(), 0);
+        assert.equal(await page.locator(".season-hero .winners-confetti").count(), reducedMotion === "reduce" ? 0 : 1);
+        await page.locator("header .privacy-link").click();
+        assert.equal(await page.locator('a[href="https://www.cloudflare.com/privacypolicy/"]').count(), 1);
+
+        const cta = page.locator(".channel-cta a");
+        const channel = await cta.getAttribute("href");
+        assert(channel?.startsWith("https://whatsapp.com/channel/"));
+        assert.equal(await cta.getAttribute("rel"), "noopener noreferrer");
+        if (process.env.CLOSURE_SCREENSHOTS &&
+          ((language === "ar" && width === 390 && colorScheme === "dark") ||
+           (language === "en" && width === 1280 && colorScheme === "light")) &&
+          reducedMotion === "reduce") {
+          await mkdir(process.env.CLOSURE_SCREENSHOTS, { recursive: true });
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({ path: path.join(process.env.CLOSURE_SCREENSHOTS, language + ".png") });
+        }
+
+        await page.locator(`footer a[href="/${language}/winners/2026/"]`).click();
+        assert.equal(page.url(), permanent);
+        assert.equal(await page.locator(".permanent-winners li bdi").count(), records.length);
+        assert.equal(await page.locator(".channel-cta a").getAttribute("href"), channel);
+        assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), permanent);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const sitemap = await page.goto(origin + "/sitemap.xml");
+        assert.equal(sitemap.status(), 200);
+        const xml = await sitemap.text();
+        for (const lang of languageRoutes) assert(xml.includes(`<loc>${origin}/${lang}/winners/2026/</loc>`));
+      });
+    }
+  }
+}

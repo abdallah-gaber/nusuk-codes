@@ -69,6 +69,7 @@ export function AnalyticsPreferences({ consent, onChoose }: {
     <details id="analytics-preferences" className="analytics-preferences">
       <summary>{t("analyticsTitle")}</summary>
       <p>{t("analyticsDisclosure")}</p>
+      <p>{t("edgeAnalyticsDisclosure")}{" "}<a href="https://www.cloudflare.com/privacypolicy/">{t("edgeAnalyticsPolicy")}</a></p>
       {analytics.eligible ? <>
         <p role="status">{t(consent === "granted" ? "analyticsGranted" : consent === "denied" ? "analyticsDenied" : "analyticsChoice")}</p>
         <div className="preference-actions">

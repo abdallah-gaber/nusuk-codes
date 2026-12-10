@@ -1,19 +1,47 @@
-# 2026 season close-out review
+# 2026 season close-out handoff
 
-Production stays Active until the owner confirms the final official winner and closure. December 20 is an estimate. No workstream changes the accepted snapshot, local history, production settings or the owner-token apply procedure.
+Production is Active. December 20 is an estimate. Archiving requires the owner's confirmation of the final official winner and explicit closure approval.
 
-| Order | Work | Review status |
-|---|---|---|
-| 1 | WhatsApp community channel | Implemented for review |
-| 2 | Permanent winners archive | Implemented for review |
-| 3 | Localized SEO and freshness | Implemented for review |
-| 4 | Optional season feedback | Implemented for review |
-| 5 | Measured technical improvements | Implemented for review |
-| 6 | Privacy and closure readiness | Planned |
+## Review order and evidence
 
-The channel link follows the primary browsing controls in Active mode and the finale introduction in Archived mode. The destination lives in `src/ChannelCta.tsx`. A click records `next_season_channel_click` only through the consent-aware GA4 client. Register event-scoped dimensions `locale`, `season_status` and `cta_placement` for reporting. A click does not establish that someone followed the channel. Revert the retention change to remove the CTA. Creator support and WhatsApp sharing remain separate.
+| PR | Review | Preview | Screenshots |
+|---|---|---|---|
+| [#55](https://github.com/abdallah-gaber/nusuk-codes/pull/55) | WhatsApp channel | [Active](https://nusuk-codes-git-closeout-01-whatsapp-abdallah-gabers-projects.vercel.app) | [Arabic mobile and English desktop, both modes](qa/closeout-channel/) |
+| [#56](https://github.com/abdallah-gaber/nusuk-codes/pull/56) | Permanent winners archive | [2026 winners](https://nusuk-codes-git-closeout-02-winners-abdallah-gabers-projects.vercel.app/en/winners/2026/) | [Arabic mobile and English desktop](qa/closeout-winners/) |
+| [#57](https://github.com/abdallah-gaber/nusuk-codes/pull/57) | Localized search and freshness | [Active](https://nusuk-codes-git-closeout-03-freshness-abdallah-gabers-projects.vercel.app) | [Arabic mobile and English desktop](qa/closeout-freshness/) |
+| [#58](https://github.com/abdallah-gaber/nusuk-codes/pull/58) | Optional season feedback | [Active](https://nusuk-codes-git-closeout-04-feedback-abdallah-gabers-projects.vercel.app) | [Arabic mobile and English desktop](qa/closeout-feedback/) |
+| [#59](https://github.com/abdallah-gaber/nusuk-codes/pull/59) | Navigation and cache performance | [Active](https://nusuk-codes-git-closeout-05-per-8849b8-abdallah-gabers-projects.vercel.app) | See benchmark below |
+| [Workstream 6 PR](https://github.com/abdallah-gaber/nusuk-codes/pulls?q=is%3Apr+head%3Acloseout%2F06-readiness) | Privacy, exports and closure readiness | Open the Vercel Preview on the PR | [Archived Arabic mobile and English desktop](qa/closeout-closure/) |
 
-Owner dependencies include review and merge, fresh Search Console inspection evidence, dashboard exports and explicit closure approval. Public submissions, voting, a PWA, notifications, more languages, paid services and automatic publication are deferred.
+GitHub Actions and Vercel passed for #55–#59 at their original review heads. Preview builds run Active with production-only GA4 collection disabled. The Archived screenshots come from local production-mode builds with outbound requests intercepted. Arabic, English, Indonesian and Urdu were exercised at 390px and 1280px, in light and dark, with default and reduced motion. The archive matrix verified the permanent pages, official channel link, locale direction, canonical and sitemap. Four Active → Archived → Active checks verified local history, current code and consent preservation. The reviewed candidate used winner 39. Repeat final verification against the dataset selected for closure.
+
+## Sequential squash and rebase
+
+1. Fetch current `main` and every remaining PR head. Record their exact SHAs and existing PR bases, and keep local backup refs for those heads. Coordinate branch rewrites with anyone reviewing or updating those branches.
+2. Begin with #55. Review the diff against current `main`, incorporate new `main` commits where necessary, rerun affected checks, and confirm the Vercel production environment still builds Active. Only the owner decides whether to squash merge into `main`. Keep the merged head branch until its child has been retargeted and the remaining stack is stable.
+3. Immediately after each squash, fetch again. The squash commit has a new identity. For the next PR, replay only its original patch range, from the saved old parent tip (exclusive) to the saved old child tip (inclusive), onto fresh `origin/main`. Rebuild each remaining descendant in order by replaying its old parent-to-child range onto its newly rebuilt parent. A temporary branch per PR makes the rebuilt chain reviewable before publishing.
+4. Compare each old and new patch series with `git range-diff old-parent..old-child new-parent..new-child`. Check that upcoming diffs show only their own workstream. Keep the latest verified winner rows and production snapshot from `origin/main`; these close-out changes do not edit either dataset. If conflict resolution is needed, review it and run winner validation. Keep normal winner updates flowing through their existing PRs.
+5. Update the review branches with explicit `--force-with-lease=refs/heads/BRANCH:OLD_REMOTE_SHA` values from step 1. An atomic push can update the rebuilt chain together when supported. Stop on a rejected lease, fetch the new work and repeat from current refs. Retarget only the next PR to `main` and verify all other bases. Repeat review on the new heads, including GitHub Actions and Vercel previews. Prior green checks apply to earlier commits. Then repeat in order through Workstream 6. If new winners land during review, repeat the fetch and scope check before the next merge.
+
+Example after squash-merging #55, using the worktree for the first child. Save the old tips before the squash and repeat the same operation for descendants against their rebuilt parents.
+
+```sh
+git fetch origin main
+git switch -c restack/02 OLD_02_SHA
+git rebase --onto origin/main OLD_01_SHA
+git range-diff OLD_01_SHA..OLD_02_SHA origin/main..HEAD
+```
+
+A plain rebase through the original stack can replay already-squashed commits. A lease protects newer remote edits. Repo permissions and review may require owner involvement for retargeting, rewriting or merging.
+
+## Owner actions and acceptance
+
+- Confirm the WhatsApp destination and capture a baseline follower count. Register the GA4 event-scoped dimensions in [the event catalog](GROWTH_AND_ANALYTICS.md#season-feedback-and-retention) before release, then observe the channel event and survey event in the production property from a consented session. The survey confirms queueing. Actual receipt depends on GA4 transport and browser settings.
+- Export available data now and repeat after closure using the [analytics runbook and report template](SEASON_ANALYTICS_EXPORT.md). Pending evidence includes fresh [Search Console inspections](TECHNICAL_SEO.md#december-close-out-review), GA4 receipt and dashboard coverage where available. Exports can have partial historical coverage.
+- Review Cloudflare Web Analytics for the public hostname. The live beacon ran independently of the Google consent setting. The readiness PR discloses that behavior. The owner can export first and then decide whether to keep collection enabled or disable it for this hostname. Check the live privacy text and network activity after that decision.
+- On the live Active release, verify Copy and Next in the initial mobile viewport, no history reset, creator support, the WhatsApp link, and the permanent archive routes. Check each locale and compare the snapshot hash against the accepted release. Use the optional [WhatsApp draft command](WINNERS.md#optional-whatsapp-announcement-draft) for verified winner posts.
+- After explicit closure approval, record a healthy Active deployment ID and the final reviewed winners commit. Follow the [season activation and rollback procedure](SEASONS.md#owner-procedure-for-archiving-the-current-season). If the new deployment fails acceptance, restore the saved Active deployment, ensure the production build variable is Active for future deploys, and verify with the same browser profile. The archive, consent and dashboard smoke tests still need a production pass at the appropriate release.
+- Deferred scope includes public submissions, voting, installation, notifications, additional languages, paid services and automatic publication. Future editions need separate archive datasets and paths. Keep this 2026 dataset and its permanent URLs.
 
 ## Performance evidence
 

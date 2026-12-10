@@ -153,6 +153,8 @@ export const ur = {
   "consentDecline": "انکار کریں",
   "privacyNav": "رازداری",
   "analyticsTitle": "تجزیات اور رازداری",
+  "edgeAnalyticsPolicy": "Cloudflare کی رازداری کی پالیسی",
+  "edgeAnalyticsDisclosure": "Cloudflare Web Analytics صفحات کی کارکردگی الگ سے ماپتا ہے، گوگل اینالیٹکس کی اجازت نہ دینے پر بھی۔",
   "analyticsDisclosure": "ہمارے تجزیاتی ایونٹس آپ کے کوڈز یا ہسٹری نہیں بھیجتے۔ Vercel صفحوں کے ویوز الگ شمار کرتا ہے۔ Google Analytics اختیاری ہے۔ رضامندی پر یہ تکنیکی معلومات وصول کرتا ہے اور تعامل جانچنے کے لیے سیشن کوکیز استعمال کرتا ہے۔ آپ یہاں کسی بھی وقت رضامندی واپس لے سکتے ہیں۔",
   "analyticsChoice": "کیا اختیاری Google Analytics کی اجازت دیں؟ اجازت کے بغیر بھی سائٹ استعمال ہو سکتی ہے۔",
   "analyticsGranted": "آپ کی رضامندی سے Google Analytics فعال ہے۔",

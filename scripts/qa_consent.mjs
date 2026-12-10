@@ -47,7 +47,7 @@ async function banner(page, visible) {
   await page.locator('.consent-banner').waitFor({ state: visible ? 'visible' : 'detached' });
 }
 async function withdraw(page) {
-  await page.locator('.privacy-link').click();
+  await page.locator('header .privacy-link').click();
   await page.locator('#analytics-preferences .preference-actions button').last().click();
 }
 try {
@@ -195,7 +195,7 @@ try {
   assert.ok(await hasFocus(f.locator('.copy-code')));
   await f.keyboard.press('Tab');
   assert.ok(await hasFocus(f.locator('.next-code')));
-  await f.locator('.privacy-link').click();
+  await f.locator('header .privacy-link').click();
   assert.ok(await hasFocus(f.locator('#analytics-preferences summary')));
   await f.locator('#analytics-preferences .preference-actions button').first().click();
   assert.equal(await eventCount('code_browser_view'), 0);

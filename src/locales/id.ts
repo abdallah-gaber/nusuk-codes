@@ -153,6 +153,8 @@ export const id = {
   "consentDecline": "Tolak",
   "privacyNav": "Privasi",
   "analyticsTitle": "Analitik dan privasi",
+  "edgeAnalyticsPolicy": "Kebijakan privasi Cloudflare",
+  "edgeAnalyticsDisclosure": "Cloudflare Web Analytics mengukur kinerja halaman secara terpisah, termasuk saat Anda menolak Google Analytics.",
   "analyticsDisclosure": "Peristiwa analitik kami tidak mengirim kode atau riwayat Anda. Vercel mengukur tampilan halaman secara terpisah. Google Analytics bersifat opsional. Dengan persetujuan, layanan ini menerima data teknis dan menggunakan cookie sesi untuk mengukur interaksi. Persetujuan dapat ditarik di sini kapan saja.",
   "analyticsChoice": "Izinkan Google Analytics opsional? Situs tetap dapat digunakan tanpa persetujuan.",
   "analyticsGranted": "Google Analytics aktif dengan persetujuan Anda.",

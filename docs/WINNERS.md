@@ -26,3 +26,7 @@ The archive contains 25 verified Umrah winners announced from November 1 through
 ## Permanent 2026 pages
 
 The build generates `/{locale}/winners/2026/` for ar, en, id and ur, with the complete visible list in HTML even without JavaScript. Keep this route and its existing `src/winners/data.json` bound to the 2026 edition permanently. The daily review workflow above is unchanged. No winner referral codes are documented in this dataset. Missing fields are omitted. For another edition, add a separate data file and routes and pin the completed 2026 archive to Archived before activating the new edition. Never replace the 2026 file or derive its status from a calendar date.
+
+### Optional WhatsApp announcement draft
+
+After checking the winner against the official post and validating the JSON, run `node scripts/winner_whatsapp.mjs winner-NNNN` using the reviewed record ID. The script validates the same archive and prints Arabic and English copy with the published name, official source and date if present. Review the copy and paste it manually into the community channel after the winner update and permanent pages are live. The daily publishing steps work independently of this draft.
