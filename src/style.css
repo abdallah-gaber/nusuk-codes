@@ -456,13 +456,22 @@ progress::-webkit-progress-value { background: var(--gold); }
 }
 .app-intro > div { flex: 1 1 230px; }
 .freshness {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 12px;
-  margin-block: 8px;
+  margin-block: .75rem 1rem;
+  padding: .55rem .75rem;
+  border-inline-start: 2px solid var(--border);
+  color: var(--muted);
+  font-size: .875rem;
 }
-.freshness a { margin-inline-start: auto; }
+.freshness strong { color: var(--ink); }
+.freshness-age {
+  display: inline-block;
+  margin-inline-start: .6rem;
+  padding-inline: .45rem;
+  border-radius: .35rem;
+  background: var(--badge-bg);
+  color: var(--badge-ink);
+}
+.freshness a { display: inline; text-decoration: underline; }
 .source-box,
 .creator-support {
   padding: 12px;
@@ -610,14 +619,14 @@ dialog p { margin-block: 8px 12px; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.season-hero h2 {
+.season-hero :is(h1, h2) {
   max-inline-size: 30ch;
   font-size: clamp(1.5rem, 4.7vw, 2.3rem);
   line-height: 1.28;
   margin: 3px auto 8px;
   text-wrap: balance;
 }
-:root[lang="ur"] .season-hero h2 { line-height: 1.72; }
+:root[lang="ur"] .season-hero :is(h1, h2) { line-height: 1.72; }
 .season-hero p { max-inline-size: 61ch; margin-inline: auto; }
 .season-status { color: #f4d995; font-weight: 700; }
 .season-dates { margin-block-end: 8px; }
@@ -720,18 +729,113 @@ dialog p { margin-block: 8px 12px; }
   text-underline-offset: 3px;
 }
 
-.channel-cta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.65rem 1rem; padding:1rem; margin-block:1rem; border:1px solid var(--border); border-radius:14px; background:var(--card); }
-.channel-cta p { flex:1 1 18rem; margin:0; }
-.channel-finale { background:var(--pale); border-inline-start:4px solid var(--gold); }
-.permanent-winners h1 { font-size:clamp(1.6rem,5vw,2.6rem); line-height:1.25; }
-.permanent-winners ol { padding:0; margin-block:1rem; }
-.permanent-winners li { padding: .75rem 1rem; border-block-end:1px solid var(--border); background:var(--card); }
-.permanent-winners li a { display:block; text-decoration:underline; padding-block:.55rem; }
-.permanent-winners nav { display:flex; flex-wrap:wrap; gap:1rem; }
-.permanent-winners nav a { padding-block:.75rem; text-decoration:underline; }
-.trust-link { text-decoration:underline; }
-.season-feedback { margin-block:1rem; padding:1.2rem; background:var(--card); border:1px solid var(--border); border-radius:14px; }
-.season-feedback fieldset { margin-block:1rem; }
-.season-feedback legend { font-weight:bold; }
-.season-feedback label { display:flex; align-items:center; gap:.6rem; min-height:44px; cursor:pointer; }
-.season-feedback button { margin-block:.4rem; margin-inline-end:.5rem; }
+.channel-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .65rem 1rem;
+  padding: .85rem 1rem;
+  margin-block: .85rem;
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--green);
+  border-radius: 1rem;
+  background: var(--pale);
+}
+.channel-message {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  flex: 1 1 19rem;
+  min-inline-size: 0;
+}
+.channel-message > div, .channel-cta > a {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.channel-message strong { display: block; font-size: 1.06rem; }
+.channel-message p { margin: .1rem 0 0; font-size: .875rem; }
+.channel-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.35rem;
+  block-size: 2.35rem;
+  border-radius: .65rem;
+  background: #166044;
+  color: #fff;
+}
+.channel-icon svg { inline-size: 1.6rem; }
+.channel-cta > a { margin-inline-start: auto; }
+.channel-finale {
+  border-color: #ba9954;
+  background: #163e31;
+  color: #fff8e9;
+}
+.channel-finale > a { background: #f4d995; color: #18392e; }
+
+.archive-panel {
+  margin-block: 1rem;
+  padding: var(--space);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.archive-panel h2 { font-size: clamp(1.2rem, 3vw, 1.65rem); }
+.archive-panel > p { color: var(--muted); }
+.country-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .5rem;
+  margin-block-start: .75rem;
+}
+.country-summary li {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .45rem .6rem;
+  border-radius: .55rem;
+  background: var(--pale);
+  overflow-wrap: anywhere;
+}
+.country-summary strong { margin-inline-start: auto; }
+.archive-winner-list { padding: 0; margin-block-start: .8rem; }
+.archive-winner-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .2rem 1rem;
+  padding: .7rem .8rem;
+  border-block-start: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.archive-winner-list li:nth-child(odd) { background: var(--pale); }
+.archive-winner-name { font-size: 1.02rem; }
+.archive-winner-meta { display: flex; flex-wrap: wrap; gap: .2rem .65rem; color: var(--muted); font-size: .875rem; }
+.archive-winner-list a, .archive-languages a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  gap: .3rem;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.archive-languages { display: flex; flex-wrap: wrap; gap: 1rem; }
+.archive-languages [aria-current="page"] { font-weight: 700; }
+.trust-link { text-decoration: underline; }
+.season-feedback {
+  margin-block: .85rem;
+  padding: .85rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--gold);
+  border-radius: 1rem;
+}
+.season-feedback h2 { font-size: 1.075rem; }
+.feedback-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-block: .45rem; }
+.feedback-open { gap: .5rem; }
+.feedback-dismiss { background: transparent; }
+#feedback-panel { margin-block-start: .8rem; }
+.season-feedback fieldset { margin-block: 1rem; }
+.season-feedback legend { font-weight: 700; }
+.season-feedback label { display: flex; align-items: center; gap: .6rem; min-height: 44px; cursor: pointer; }

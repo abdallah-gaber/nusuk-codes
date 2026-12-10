@@ -53,6 +53,16 @@ function App() {
   const archive = archiveLabels[language];
   const shareText = archived ? archive.description : t("shareText");
   const { consent, choose } = useAnalyticsConsent();
+  const [feedbackEligible, setFeedbackEligible] = useState(false);
+  const feedbackActions = useRef(new Set<string>());
+  const progressSummary = useRef<HTMLElement>(null);
+
+  function recordFeedbackAction(action: string) {
+    if (feedbackActions.current.size >= 2) return;
+    feedbackActions.current.add(action);
+    if (feedbackActions.current.size === 2) setFeedbackEligible(true);
+  }
+
   const [history, setHistory] = useState<History>(initialHistory);
   const [now, setNow] = useState(Date.now);
   const [feed, setFeed] = useState<Feed>();
@@ -209,6 +219,7 @@ function App() {
     try {
       await copyText(text);
       analytics.track("copy_code", { locale: language, source });
+      if (source !== "creator") recordFeedbackAction("copy:" + text);
       showNotice(message);
     } catch {
       showNotice("copyFailed");
@@ -308,7 +319,7 @@ function App() {
       </header>
       <main>
         {archived ? <>
-          {finaleStats && <SeasonHero stats={finaleStats} />}
+          {finaleStats && <SeasonHero stats={finaleStats} onExplore={recordFeedbackAction} />}
           <ChannelCta language={language} status="archived" placement="finale" onFollow={() => analytics.track("next_season_channel_click", {locale: language, season_status: "archived", cta_placement: "finale"})} />
           <section id="winners-history" className="season-winners" aria-labelledby="winners-history-title" tabIndex={-1}>
             <Suspense fallback={<h2 id="winners-history-title">{archive.winners}</h2>}><ArchivedWinners /></Suspense>
@@ -386,7 +397,10 @@ function App() {
               <a
                 className="official-action"
                 aria-describedby="official-help"
-                href={officialUrl(current)} onClick={() => analytics.track("open_nusuk", { locale: language, source: "browser" })}
+                href={officialUrl(current)} onClick={() => {
+                  analytics.track("open_nusuk", { locale: language, source: "browser" });
+                  recordFeedbackAction("open:" + current);
+                }}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -399,20 +413,30 @@ function App() {
           )}
           {!browserReady && undo && <div className="local-actions">{undoButton()}</div>}
         </section>
-        {(!online || feed?.cached || stale || storageWarning || feed?.manifest.maintenance) && (
+        {(!online || feed?.cached || storageWarning || feed?.manifest.maintenance) && (
           <div className="banner" role="status">
             {!online && <p>{t("offline")}</p>}
             {feed?.cached && <p>{t("cachedNotice")}</p>}
-            {stale && <p>{t("staleNotice")}</p>}
             {storageWarning && <p>{t("storageWarning")}</p>}
             {feed?.manifest.maintenance && <p>{t("maintenance")}</p>}
           </div>
         )}
         {!archived && <ChannelCta language={language} status="active" placement="code_browser" onFollow={() => analytics.track("next_season_channel_click", {locale: language, season_status: "active", cta_placement: "code_browser"})} />}
+        {feedbackEligible && <SeasonFeedback consent={consent} onDismiss={() => progressSummary.current?.focus()} />}
+        <section className="freshness" aria-label={t("dataFreshness")}>
+          <p>{feed ? <>
+            <strong>{t(feed.cached ? "cachedDate" : "releaseDate")}</strong>{" "}
+            <time dateTime={feed.manifest.generatedAt}>{formatDate(feed.manifest.generatedAt, language)}</time>
+            {stale && <span className="freshness-age">{t("staleNotice")}</span>}
+          </> : loading ? t("seasonLoading") : t("seasonUnavailable")}</p>
+          {feed && <p>{t("freshnessMeaning")} <a href="#sources">{t("sourceNav")}</a></p>}
+        </section>
         <details className="progress-card" onToggle={(event) => {
-          if (event.currentTarget.open) analytics.track("secondary_feature_open", { locale: language, feature: "progress" });
+          if (!event.currentTarget.open) return;
+          analytics.track("secondary_feature_open", { locale: language, feature: "progress" });
+          if (archived) recordFeedbackAction("progress");
         }}>
-          <summary>
+          <summary ref={progressSummary}>
             <strong>{t("yourJourney")}</strong>
             {!archived && feed && <span className="progress-count">{n(progress.remaining)} {t("remaining")}</span>}
           </summary>
@@ -468,14 +492,10 @@ function App() {
             </>}
           </div>
         </details>
-        <div className="freshness">
-          <p>{feed ? formatSeason(feed.manifest.season, language) : loading ? t("seasonLoading") : t("seasonUnavailable")}</p>
-          <p>{feed?.cached ? t("cachedDate") : t("releaseDate")}: {formatDate(feed?.manifest.generatedAt, language)}</p>
-          <a href="#sources">{t("sourceNav")}</a>
-        </div>
         <section id="sources" className="source-box">
           <div>
             <h2>{t("transparencyTitle")}</h2>
+            {feed && <p>{formatSeason(feed.manifest.season, language)}</p>}
             <p>
               {t("transparencyBody")}</p>
             {entry && (
@@ -541,7 +561,6 @@ function App() {
           <a href={whatsappUrl(language, shareText)} target="_blank" rel="noopener noreferrer">{t("shareWhatsApp")} <span className="sr-only">{t("newWindow")}</span></a></div>
         </section>
         {!archived && <CreatorSupport consent={consent} onCopy={(code) => void copy(code, "creatorCopied", "creator")} />}
-        <SeasonFeedback consent={consent}/>
         <AnalyticsPreferences consent={consent} onChoose={choose} />
       </main>
       <footer>

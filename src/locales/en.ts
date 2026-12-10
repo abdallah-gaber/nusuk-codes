@@ -1,6 +1,7 @@
 import type { Translations } from "./ar";
 
 export const en = {
+  channelTitle: "Nusuk Codes Hub on WhatsApp",
   channelAction: "Follow on WhatsApp",
   channelActive: "Our community channel shares challenge updates, verified winner announcements and news of any officially announced future challenge.",
   channelArchived: "Stay in touch with our community. We’ll share the news if Nusuk officially announces another challenge.",
@@ -28,7 +29,9 @@ export const en = {
   "seasonUnavailable": "Season data unavailable",
   "offline": "You are offline.",
   "cachedNotice": "Showing the last saved snapshot after checking file integrity, not code validity.",
-  "staleNotice": "This snapshot was prepared over seven days ago. Neither its age nor the date a code was observed tells you whether it works. Check the code in Nusuk.",
+  dataFreshness: "Snapshot freshness",
+  staleNotice: "Over seven days old",
+  freshnessMeaning: "The snapshot date shows when we prepared the list. Observation dates show when we found individual codes. Neither date establishes whether a code works. Check in Nusuk.",
   "storageWarning": "Storage is unavailable. Your progress is kept only for this session.",
   "maintenance": "Maintenance is in progress. Read-only browsing remains available.",
   "browseCodes": "Browse codes",

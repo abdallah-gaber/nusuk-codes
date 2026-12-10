@@ -1,6 +1,7 @@
 import type { Translations } from "./ar";
 
 export const id = {
+  channelTitle: "Komunitas Nusuk Codes Hub di WhatsApp",
   channelAction: "Ikuti saluran WhatsApp",
   channelActive: "Di saluran komunitas ini, kami membagikan kabar tantangan, pengumuman pemenang yang telah diverifikasi, serta kabar jika ada pengumuman resmi tentang tantangan baru.",
   channelArchived: "Tetap terhubung dengan komunitas kami. Kami akan berbagi kabar jika Nusuk resmi mengumumkan tantangan baru.",
@@ -28,7 +29,9 @@ export const id = {
   "seasonUnavailable": "Data musim tidak tersedia",
   "offline": "Anda sedang offline.",
   "cachedNotice": "Menampilkan data tersimpan setelah memeriksa integritas berkas, bukan keabsahan kode.",
-  "staleNotice": "Daftar ini disusun lebih dari tujuh hari lalu. Usia daftar dan tanggal kode ditemukan tidak menentukan apakah kode masih berlaku. Periksa kodenya di Nusuk.",
+  dataFreshness: "Usia daftar kode",
+  staleNotice: "Lebih dari tujuh hari",
+  freshnessMeaning: "Tanggal daftar menunjukkan kapan kami menyusunnya. Tanggal pengamatan menunjukkan kapan kami menemukan tiap kode. Kedua tanggal ini tidak menentukan apakah kode berlaku. Periksa di Nusuk.",
   "storageWarning": "Penyimpanan tidak tersedia. Progres hanya tersimpan selama sesi ini.",
   "maintenance": "Situs sedang dalam pemeliharaan. Penelusuran tetap tersedia tanpa pengiriman data.",
   "browseCodes": "Jelajahi kode",

@@ -115,6 +115,9 @@ describe("consent-gated production analytics", () => {
 });
 describe("bounded non-sensitive events", () => {
   const samples: { [N in keyof AnalyticsEvents]: AnalyticsEvents[N] } = {
+    season_feedback_prompt_view: { locale: "en" },
+    season_feedback_prompt_open: { locale: "en" },
+    season_feedback_prompt_dismiss: { locale: "en" },
     season_feedback: {locale:"en", key_outcome:"not_tried", future_preference:"satisfied"},
     next_season_channel_click: { locale: "ar", season_status: "active", cta_placement: "code_browser" },
     copy_code: { locale: "en", source: "browser" }, next_code: { locale: "en" },

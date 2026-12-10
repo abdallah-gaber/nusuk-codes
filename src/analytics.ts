@@ -8,6 +8,9 @@ export type Consent = "granted" | "denied";
 type Base = { locale: Language };
 type Source = "browser" | "search" | "creator" | "intro" | "footer" | "error" | "empty";
 export type AnalyticsEvents = {
+  season_feedback_prompt_view: Base;
+  season_feedback_prompt_open: Base;
+  season_feedback_prompt_dismiss: Base;
   season_feedback: Base & {key_outcome: Outcome; future_preference: Preference};
   next_season_channel_click: Base & { season_status: "active" | "archived"; cta_placement: import("./ChannelCta").ChannelPlacement };
   copy_code: Base & { source: "browser" | "search" | "creator" };
@@ -38,6 +41,9 @@ const fields = {
   feature: ["search", "progress", "help"],
 } as const;
 const eventFields: Record<keyof AnalyticsEvents, readonly (keyof typeof fields)[]> = {
+  season_feedback_prompt_view: ["locale"],
+  season_feedback_prompt_open: ["locale"],
+  season_feedback_prompt_dismiss: ["locale"],
   season_feedback: ["locale","key_outcome","future_preference"],
   next_season_channel_click: ["locale", "season_status", "cta_placement"],
   copy_code: ["locale", "source"], next_code: ["locale"], skip_code: ["locale"],

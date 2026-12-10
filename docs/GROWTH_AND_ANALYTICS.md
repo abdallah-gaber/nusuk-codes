@@ -261,3 +261,18 @@ Review validation: 40 affected clipboard, preferences, sharing and analytics tes
 Register event-scoped custom dimensions in GA4 Admin → Custom definitions before release. For `season_feedback` use `locale`, `key_outcome` (several, one_or_two, none, not_tried) and `future_preference` (recent_codes, submit_code, community_reports, reminders, satisfied). Each event contains one pair of choices. In Explore → Free form, filter Event name exactly to season_feedback, set rows to key_outcome, columns to future_preference, and values to Event count. Break down by locale if sample sizes permit. Check Realtime or DebugView on an explicitly consented session after owner release. The site records only a dismissal/queued marker locally. No answers are stored locally. Queueing does not confirm delivery. Clearing browser data or changing browsers can allow another response. Report responses and their denominator as voluntary self-reports, with consent and selection bias.
 
 For `next_season_channel_click`, use `locale`, `season_status` and `cta_placement` (code_browser, finale, winners_archive). Compare clicks with independently observed follower totals. They measure different things.
+
+### Engaged feedback prompt
+
+The homepage offers the expandable, inline survey after two distinct actions in the current page. In Active mode these are successful community code copies or clicks on a code's Open Nusuk link. A repeat of the same action on the same code counts once. In Archived mode, two distinct visits to the finale's winner or historical-code sections or opening the progress panel qualify. The qualification state stays in memory. The existing dismissal and queued markers remain the only survey state persisted across visits.
+
+| Event | Trigger | Parameters |
+| --- | --- | --- |
+| `season_feedback_prompt_view` | At least half the prompt heading comes into view in a foreground tab with consent, once per page load. | `locale` |
+| `season_feedback_prompt_open` | First expansion while consent allows tracking. | `locale` |
+| `season_feedback_prompt_dismiss` | Explicit dismissal while consent allows tracking. | `locale` |
+| `season_feedback` | The existing response event, queued after both answers are selected and analytics consent is granted. | Existing `locale`, `key_outcome`, `future_preference` |
+
+No additional GA4 custom dimensions are required for this follow-up. The new event names are reportable using GA4's built-in Event name dimension and use the existing `locale` parameter. The code, action count and eligibility rule stay local. No pre-consent actions are sent later. Clicks on Open Nusuk measure outbound intent. The project cannot observe app opening, redemption or keys earned. A view, open or dismiss measures its specific action and can have a different consent window from a submission.
+
+The manual event catalog previously measured the code browser and creator-support sections coming into view, successful copies, next/skip/tried, outbound clicks and feature expansions. It had no deep-scroll, footer-reach or survey-visibility event. The earlier survey captured qualifying submissions only, and site instructions disable Enhanced Measurement. Existing Vercel page views and browser analytics cannot reconstruct how many visitors saw or opened that survey. The new prompt events begin with this release.
