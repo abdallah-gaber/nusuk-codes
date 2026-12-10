@@ -51,6 +51,8 @@ export const en = {
   "nextCode": "Next",
   "skip": "Skip",
   "officialLink": "Open Nusuk",
+  "officialNote": "Important note",
+  "officialSummary": "Only the official Nusuk app can confirm whether a code works.",
   "officialHelp": "The official Nusuk app decides whether to accept a code. Code availability, eligibility, successful redemption and rewards aren’t guaranteed. If the app doesn’t fill in the code, paste it manually.",
   "undoNotice": "Last step undone.",
   "undo": "Undo",

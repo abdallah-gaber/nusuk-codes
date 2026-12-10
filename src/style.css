@@ -253,6 +253,46 @@ main { padding-block: 12px 28px; }
   text-underline-offset: 3px;
 }
 .official-action { font-weight: 700; }
+.official-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: start;
+  gap: 0 .65rem;
+}
+.official-note {
+  max-inline-size: 100%;
+  text-align: start;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.official-note > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  padding-inline: .4rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
+.official-note-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 1em;
+  block-size: 1em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: 700 .95em/1 Georgia, serif;
+}
+.official-note[open] {
+  flex: 0 1 100%;
+  padding: 0 .75rem .4rem;
+  border-radius: .6rem;
+  background: var(--pale);
+}
+.official-note[open] > summary { justify-content: flex-start; padding-inline: 0; }
+.official-note > a { display: inline-flex; align-items: center; min-block-size: 44px; }
 .official-help,
 .code-notice {
   font-size: 0.875rem;
@@ -784,20 +824,42 @@ dialog p { margin-block: 8px 12px; }
 .archive-panel > p { color: var(--muted); }
 .country-summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   gap: .5rem;
   margin-block-start: .75rem;
 }
 .country-summary li {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: .45rem;
+  gap: .3rem .4rem;
   padding: .45rem .6rem;
   border-radius: .55rem;
   background: var(--pale);
   overflow-wrap: anywhere;
 }
-.country-summary strong { margin-inline-start: auto; }
+.country-summary-name { display: flex; align-items: baseline; gap: .35rem; }
+.country-summary-name bdi { min-inline-size: 0; }
+.country-summary strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.country-summary-track {
+  display: flex;
+  grid-column: 1 / -1;
+  block-size: .3rem;
+  border-radius: 999px;
+  background: var(--border);
+}
+.country-summary-bar {
+  display: block;
+  border-radius: inherit;
+  background: var(--gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .country-summary-bar { animation: country-bar-appear 180ms ease-out; }
+}
+@keyframes country-bar-appear {
+  from { opacity: .5; }
+  to { opacity: 1; }
+}
 .archive-winner-list { padding: 0; margin-block-start: .8rem; }
 .archive-winner-list li {
   display: flex;

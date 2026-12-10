@@ -51,6 +51,8 @@ export const id = {
   "nextCode": "Berikutnya",
   "skip": "Lewati",
   "officialLink": "Buka Nusuk",
+  "officialNote": "Catatan penting",
+  "officialSummary": "Hanya aplikasi resmi Nusuk yang dapat memastikan apakah kode diterima.",
   "officialHelp": "Aplikasi resmi Nusuk menentukan apakah kode diterima. Ketersediaan kode, kelayakan, keberhasilan penukaran, dan hadiah tidak dijamin. Jika kode tidak terisi otomatis, tempelkan secara manual.",
   "undoNotice": "Langkah terakhir dibatalkan.",
   "undo": "Urungkan",

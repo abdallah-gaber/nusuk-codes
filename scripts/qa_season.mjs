@@ -462,7 +462,13 @@ for (const language of languageRoutes) test(`freshness and sources ${language}`,
   const page = await openPage(t, () => "active", {viewport:{width:language === "en" ? 1280 : 390,height:844}});
   await page.clock.setFixedTime(new Date(Date.parse(manifest.generatedAt) + 9*86400000));
   await page.goto(`${origin}/${language}/`);
-  await page.locator(".trust-link").click();
+  const note = page.locator(".official-note");
+  await note.locator("summary").waitFor();
+  assert.equal(await note.locator(".official-help").isVisible(), false);
+  assert(await page.locator(".freshness a[href='#sources']").isVisible());
+  await note.locator("summary").press("Enter");
+  assert(await note.locator(".official-help").isVisible());
+  await note.locator(".trust-link").click();
   assert(page.url().endsWith("#sources"));
   await page.locator(".source-detail bdi").waitFor();
   await page.locator(".freshness-age").waitFor();
@@ -636,5 +642,110 @@ if (process.env.REFINEMENT_SCREENSHOTS) for (const language of ["ar", "en"]) {
     await page.screenshot({ path: path.join(dir, `permanent-winners-${language}.png`) });
     await page.locator(".archive-winner-list li").first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(dir, `winners-list-${language}.png`) });
+  });
+}
+
+
+const compactShots = process.env.COMPACT_SCREENSHOTS;
+const baselineBuild = process.env.COMPACT_BASELINE_BUILD;
+for (const language of languageRoutes) {
+  test(`compact safety note ${language} preserves disclosure and surfaces retention on mobile`, async t => {
+    const options = { viewport: { width: 390, height: 844 }, colorScheme: language === "ar" ? "dark" : "light",
+      permissions: ["clipboard-write"] };
+    const capture = compactShots && ["ar", "en"].includes(language);
+    const url = `${origin}/${language}/`;
+    async function engage(page) {
+      await page.goto(url);
+      await page.locator(".winners-banner").waitFor();
+      await page.locator(".copy-code").click();
+      await page.locator(".code-notice").filter({ hasText: /\S/ }).waitFor();
+      await page.locator(".next-code").click();
+      await page.locator(".copy-code").click();
+      await page.locator(".season-feedback").waitFor();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const channel = await page.locator(".channel-cta").boundingBox();
+      const survey = await page.locator(".season-feedback").boundingBox();
+      return { channel, survey };
+    }
+
+    const page = await openPage(t, () => "active", options);
+    const updated = await engage(page);
+    assert(updated.channel.y + updated.channel.height <= options.viewport.height);
+    assert(updated.survey.y >= updated.channel.y + updated.channel.height);
+    if (capture) assert(updated.survey.y < options.viewport.height);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const note = page.locator(".official-note");
+    const toggle = note.locator("summary");
+    const openNusuk = page.locator(".official-action");
+    assert.equal(await openNusuk.getAttribute("aria-describedby"), "official-summary");
+    assert.equal(await note.locator(".official-help").isVisible(), false);
+
+    if (capture) {
+      await mkdir(compactShots, { recursive: true });
+      await page.screenshot({ path: path.join(compactShots, `mobile-${language}.png`) });
+    }
+    if (baselineBuild) {
+      builds.baseline = baselineBuild;
+      const baseline = await openPage(t, () => "baseline", options);
+      const previous = await engage(baseline);
+      assert(updated.channel.y < previous.channel.y);
+      assert(updated.survey.y < previous.survey.y);
+      t.diagnostic(`WhatsApp y=${Math.round(previous.channel.y)} → ${Math.round(updated.channel.y)}; survey y=${Math.round(previous.survey.y)} → ${Math.round(updated.survey.y)} CSS px`);
+      if (capture) await baseline.screenshot({ path: path.join(compactShots, `before-${language}.png`) });
+    }
+    await toggle.press("Space");
+    assert(await note.locator(".official-help").isVisible());
+    assert.equal(await note.getAttribute("open"), "");
+    assert.equal(await note.locator(".trust-link").getAttribute("href"), "#sources");
+    if (capture) await page.locator("#browser").screenshot({ path: path.join(compactShots, `expanded-note-${language}.png`) });
+    await toggle.press("Enter");
+    assert.equal(await note.locator(".official-help").isVisible(), false);
+    assert(await page.locator(".freshness a[href='#sources']").isVisible());
+  });
+
+  test(`country summary proportional bars ${language} on both archive surfaces`, async t => {
+    const page = await openPage(t, () => "archived", { viewport: { width: 390, height: 844 },
+      colorScheme: language === "ar" ? "dark" : "light", reducedMotion: "reduce" });
+    const home = `${origin}/${language}/`;
+    const expected = new Map();
+    for (const { country } of records) if (country) expected.set(country, (expected.get(country) || 0) + 1);
+    const peak = Math.max(...expected.values());
+    const capture = compactShots && ["ar", "en"].includes(language);
+    for (const [surface, url, list] of [
+      ["archived-home", home, ".season-winners"],
+      ["permanent", home + "winners/2026/", ".archive-winner-list"],
+    ]) {
+      await page.goto(url);
+      const summary = page.locator("#archive-countries");
+      await summary.waitFor();
+      assert.equal(await page.locator("html").getAttribute("dir"), localeMatrix[language][1]);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const items = await summary.locator("li").evaluateAll(rows => rows.map(row => {
+        const track = row.querySelector(".country-summary-track");
+        const bar = row.querySelector(".country-summary-bar");
+        return { country: row.dataset.country, count: row.querySelector("strong").textContent,
+          flag: row.querySelector(".country-summary-name [aria-hidden=true]").textContent,
+          fill: bar.getBoundingClientRect().width / track.getBoundingClientRect().width,
+          motion: window.getComputedStyle(bar).animationName };
+      }));
+      assert.equal(items.length, expected.size);
+      for (const { country, count, flag, fill, motion } of items) {
+        assert.equal(count, expected.get(country).toLocaleString(localeMatrix[language][0]));
+        assert.equal(flag, String.fromCodePoint(...[...country].map(letter => letter.charCodeAt(0) + 127397)));
+        assert(Math.abs(fill - expected.get(country) / peak) < 0.005);
+        assert.equal(motion, "none");
+      }
+      await page.locator(list).waitFor();
+      assert((await summary.boundingBox()).y < (await page.locator(list).boundingBox()).y);
+      if (capture) {
+        await mkdir(compactShots, { recursive: true });
+        await summary.screenshot({ path: path.join(compactShots, `${surface}-countries-${language}.png`) });
+        await summary.evaluate(element => element.scrollIntoView({ block: "start" }));
+        await page.screenshot({ path: path.join(compactShots, `${surface}-list-${language}.png`) });
+      }
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    assert.equal(await page.locator(".country-summary-bar").first().evaluate(bar =>
+      window.getComputedStyle(bar).animationDuration), "0.18s");
   });
 }

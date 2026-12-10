@@ -33,11 +33,13 @@ import { copyText } from "./clipboard";
 import { shareWebsite, whatsappUrl } from "./sharing";
 import { archiveLabels } from "./archiveLabels";
 import { SeasonHero } from "./SeasonHero";
+import { WinnersByCountry } from "./winners/WinnersByCountry";
 import { winnerStats, type WinnersArchive } from "./winners/data";
 import winnersData from "./winners/data.json";
 
 const archived = __SEASON_STATUS__ === "archived";
-const finaleStats = __SEASON_STATUS__ === "archived" ? winnerStats((winnersData as WinnersArchive).records) : undefined;
+const archivedRecords = __SEASON_STATUS__ === "archived" ? (winnersData as WinnersArchive).records : [];
+const finaleStats = __SEASON_STATUS__ === "archived" ? winnerStats(archivedRecords) : undefined;
 const ArchivedWinners = lazy(() => import("./winners/Winners").then(module => ({ default: module.ArchivedWinners })));
 const Winners = __WINNERS_ENABLED__ ? lazy(() => import("./winners/Winners")) : null;
 
@@ -321,6 +323,7 @@ function App() {
         {archived ? <>
           {finaleStats && <SeasonHero stats={finaleStats} onExplore={recordFeedbackAction} />}
           <ChannelCta language={language} status="archived" placement="finale" onFollow={() => analytics.track("next_season_channel_click", {locale: language, season_status: "archived", cta_placement: "finale"})} />
+          {__WINNERS_ENABLED__ && <WinnersByCountry records={archivedRecords} language={language} />}
           <section id="winners-history" className="season-winners" aria-labelledby="winners-history-title" tabIndex={-1}>
             <Suspense fallback={<h2 id="winners-history-title">{archive.winners}</h2>}><ArchivedWinners /></Suspense>
           </section>
@@ -394,20 +397,30 @@ function App() {
                 <button onClick={() => advance("skipped")}>{t("skip")}</button>
                 {undoButton()}
               </div>
-              <a
-                className="official-action"
-                aria-describedby="official-help"
-                href={officialUrl(current)} onClick={() => {
-                  analytics.track("open_nusuk", { locale: language, source: "browser" });
-                  recordFeedbackAction("open:" + current);
-                }}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("officialLink")} <span aria-hidden="true">↗</span>
-                <span className="sr-only"> {t("newWindow")}</span>
-              </a>
-              <p id="official-help" className="official-help">{t("officialHelp")} <a className="trust-link" href="#sources">{t("sourceNav")}</a></p>
+              <div className="official-options">
+                <a
+                  className="official-action"
+                  aria-describedby="official-summary"
+                  href={officialUrl(current)} onClick={() => {
+                    analytics.track("open_nusuk", { locale: language, source: "browser" });
+                    recordFeedbackAction("open:" + current);
+                  }}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("officialLink")} <span aria-hidden="true">↗</span>
+                  <span className="sr-only"> {t("newWindow")}</span>
+                </a>
+                <span id="official-summary" className="sr-only">{t("officialSummary")}</span>
+                <details className="official-note">
+                  <summary>
+                    <span className="official-note-icon" aria-hidden="true">i</span>
+                    {t("officialNote")}
+                  </summary>
+                  <p className="official-help">{t("officialHelp")}</p>
+                  <a className="trust-link" href="#sources">{t("sourceNav")}</a>
+                </details>
+              </div>
               <p className="code-notice" role="status">{codeNotice && t(codeNotice)}</p>
             </>
           )}
