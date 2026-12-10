@@ -26,3 +26,5 @@ jobs:
       - run: admin/.venv/bin/pip install -r admin/requirements-lock.txt
       - run: npm run lint && npm run lint:admin && npm run typecheck && npm test && npm run test:admin && npm run build
       - run: npm run test:emulator
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:deployment

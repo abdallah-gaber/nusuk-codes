@@ -40,8 +40,15 @@ import winnersData from "./winners/data.json";
 const archived = __SEASON_STATUS__ === "archived";
 const archivedRecords = __SEASON_STATUS__ === "archived" ? (winnersData as WinnersArchive).records : [];
 const finaleStats = __SEASON_STATUS__ === "archived" ? winnerStats(archivedRecords) : undefined;
-const ArchivedWinners = lazy(() => import("./winners/Winners").then(module => ({ default: module.ArchivedWinners })));
-const Winners = __WINNERS_ENABLED__ ? lazy(() => import("./winners/Winners")) : null;
+// Vite signals a preload failure before rejecting the import. Keep the rest
+// of the app mounted if the retry also fails and an archive link is available.
+const unavailableWinners = { default: (): React.ReactNode => null };
+const ArchivedWinners = lazy(() => import("./winners/Winners")
+  .then(module => ({ default: module.ArchivedWinners }))
+  .catch(() => unavailableWinners));
+const Winners = __WINNERS_ENABLED__
+  ? lazy<React.ComponentType<{ now: number }>>(() => import("./winners/Winners").catch(() => unavailableWinners))
+  : null;
 
 function initialHistory() {
   try {
@@ -107,6 +114,7 @@ function App() {
     }
   }
   useEffect(() => {
+    window.dispatchEvent(new Event("nusuk:ready"));
     void reload();
   }, []);
   useEffect(() => {

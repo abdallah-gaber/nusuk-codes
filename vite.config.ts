@@ -3,7 +3,7 @@ import { archiveDocument } from "./src/winners/archiveDocument";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { languages, pathLanguage } from "./src/i18n";
 import { localizedHtml } from "./src/localeMetadata";
@@ -13,6 +13,7 @@ import { resolveSeasonStatus, season, validateSeasonDates } from "./src/season";
 
 const seasonStatus = resolveSeasonStatus(process.env.NUSUK_SEASON_STATUS);
 const archived = seasonStatus === "archived";
+const releaseRecovery = readFileSync(resolve("src/releaseRecovery.js"), "utf8");
 validateSeasonDates(season.verifiedDates);
 
 function languagePages(): Plugin {
@@ -21,7 +22,9 @@ function languagePages(): Plugin {
     name: "static-language-pages",
     configResolved(config) { output = resolve(config.root, config.build.outDir); },
     transformIndexHtml(html, context) {
-      return localizedHtml(html, pathLanguage((context.originalUrl || context.path).split("?")[0]) || "ar", process.env.VERCEL_ENV === "preview", archived);
+      const lang = pathLanguage((context.originalUrl || context.path).split("?")[0]) || "ar";
+      return localizedHtml(html, lang, process.env.VERCEL_ENV === "preview", archived)
+        .replace("<!-- release-recovery -->", () => '<script>' + releaseRecovery + '</script>');
     },
     configurePreviewServer(server) {
       server.middlewares.use((request, _response, next) => {
@@ -42,7 +45,7 @@ function languagePages(): Plugin {
         const client = Object.values(bundle).find(asset => asset.type === "chunk" && asset.name === "archiveClient");
         if (!client) throw new Error("Missing archive client");
         const css = [...String(index.source).matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map(match => match[1]);
-        writeFileSync(resolve(archiveFolder, "index.html"), archiveDocument(language, validateWinners(winners), seasonStatus, css, "/" + client.fileName, process.env.VERCEL_ENV === "preview"));
+        writeFileSync(resolve(archiveFolder, "index.html"), archiveDocument(language, validateWinners(winners), seasonStatus, css, "/" + client.fileName, process.env.VERCEL_ENV === "preview", releaseRecovery));
         writeFileSync(resolve(folder, "index.html"), localizedHtml(String(index.source), language, process.env.VERCEL_ENV === "preview", archived));
       }
     },
