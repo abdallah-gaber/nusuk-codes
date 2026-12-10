@@ -1,4 +1,4 @@
-/* global document, DOMParser, localStorage, innerWidth */
+/* global document, DOMParser, localStorage, innerWidth, window */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -22,7 +22,7 @@ const { codes } = await readJson("public" + manifest.snapshotUrl);
 const historyKey = `nusuk:history:${manifest.season}:v1`;
 const languageKey = "nusuk:language:v1";
 const consentKey = "nusuk:analytics-consent:v1";
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
+const types = { ".html": "text/html", ".xml": "application/xml", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
 const localeMatrix = {
   en: ["en", "ltr", "The 2026 Nusuk Challenge has come to a close", "View all winners", "Show fewer winners"],
   ar: ["ar-EG", "rtl", "اختُتم تحدي نسك لعام ٢٠٢٦", "عرض جميع الفائزين", "عرض عدد أقل من الفائزين"],
@@ -253,7 +253,7 @@ for (const [language, [locale, dir, title, viewAll, showFewer]] of Object.entrie
     assert.equal(await page.locator("dialog[open], .winners-banner, .next-code, a[href*='?p=27']").count(), 0);
     assert.equal(await page.locator(".consent-banner").count(), 0);
     assert.equal(await page.evaluate((key) => localStorage.getItem(key), consentKey), "denied");
-    await page.locator(".privacy-link").click();
+    await page.locator("header .privacy-link").click();
     assert.equal(await page.locator("#analytics-preferences").getAttribute("open"), "");
     assert.equal(await page.locator(".preference-actions button").count(), 2);
     await page.locator(".season-hero a[href='#winners-history']").press("Enter");
@@ -388,4 +388,364 @@ if (screenshotDir) {
       });
     });
   }
+}
+
+for (const mode of ["active", "archived"]) for (const language of languageRoutes) {
+  test(`channel placement ${mode} ${language}`, async (t) => {
+    const page = await openPage(t, () => mode, { viewport: { width: language === "en" ? 1280 : 390, height: 844 } });
+    await page.addInitScript(() => {
+      document.addEventListener("click", event => {
+        if (event.target.closest?.(".channel-cta a")) event.preventDefault();
+      });
+    });
+    await page.goto(`${origin}/${language}/`);
+    const cta = page.locator(".channel-cta");
+    await cta.waitFor();
+    assert.equal(await cta.locator("a").getAttribute("rel"), "noopener noreferrer");
+    if (mode === "active") {
+      const copy = page.locator(".copy-code");
+      const next = page.locator(".next-code");
+      await next.waitFor();
+      const ctaBox = await cta.boundingBox();
+      for (const control of [copy, next]) {
+        const { y, height } = await control.boundingBox();
+        assert(y + height <= Math.min(ctaBox.y, 844));
+      }
+    } else {
+      assert.equal(await cta.locator("a.primary").count(), 1);
+    }
+    const channelClicks = () => page.evaluate(() => Array.from(window.dataLayer || [])
+      .filter(command => command[1] === "next_season_channel_click").map(command => command[2]));
+    await cta.locator("a").click();
+    assert.deepEqual(await channelClicks(), []);
+    await page.locator("header .privacy-link").click();
+    await page.locator("#analytics-preferences button").first().click();
+    await cta.locator("a").click();
+    assert.deepEqual(await channelClicks(), [{
+      locale: language, season_status: mode, cta_placement: mode === "active" ? "code_browser" : "finale",
+    }]);
+    if (process.env.CHANNEL_SCREENSHOTS && ["ar","en"].includes(language)) {
+      await mkdir(process.env.CHANNEL_SCREENSHOTS, {recursive:true});
+      await cta.scrollIntoViewIfNeeded();
+      await page.screenshot({path:path.join(process.env.CHANNEL_SCREENSHOTS, mode+"-"+language+".png")});
+    }
+  });
+}
+
+for (const mode of ["active","archived"]) for (const language of languageRoutes) {
+  test(`permanent archive ${mode} ${language} without JavaScript`, async (t) => {
+    const page = await openPage(t, () => mode, {javaScriptEnabled:false, viewport:{width:language === "ar" ? 390 : 1280,height:844}});
+    const url = `${origin}/${language}/winners/2026/`;
+    const res = await page.goto(url);
+    assert.equal(res.status(),200);
+    assert((await page.title()).includes(await page.locator("h1").innerText()));
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"),url);
+    assert.equal(await page.locator('link[rel="alternate"]').count(),5);
+    assert.deepEqual((await page.locator("li a").evaluateAll(as => as.map(a => a.href))).sort(),records.map(w => w.announcementUrl).sort());
+    assert.equal(await page.locator(".archive-winner-name").count(),records.length);
+    assert.equal(await page.locator(".channel-cta a").count(),1);
+    const expectedCountries = new Map();
+    for (const { country } of records) if (country) expectedCountries.set(country, (expectedCountries.get(country) || 0) + 1);
+    const countryCounts = await page.locator(".country-summary li").evaluateAll(rows =>
+      rows.map(row => [row.dataset.country, row.querySelector("strong").textContent]));
+    assert.deepEqual(new Map(countryCounts), new Map(Array.from(expectedCountries, ([country, count]) =>
+      [country, count.toLocaleString(localeMatrix[language][0])])));
+    assert.equal(await page.locator(".season-stats dd").first().textContent(), records.length.toLocaleString(localeMatrix[language][0]));
+    if (mode === "active" && process.env.ARCHIVE_SCREENSHOTS && ["ar","en"].includes(language)) {
+      await mkdir(process.env.ARCHIVE_SCREENSHOTS,{recursive:true});
+      await page.screenshot({path:path.join(process.env.ARCHIVE_SCREENSHOTS,language+".png")});
+    }
+  });
+}
+
+for (const language of languageRoutes) test(`freshness and sources ${language}`, async t => {
+  const page = await openPage(t, () => "active", {viewport:{width:language === "en" ? 1280 : 390,height:844}});
+  await page.clock.setFixedTime(new Date(Date.parse(manifest.generatedAt) + 9*86400000));
+  await page.goto(`${origin}/${language}/`);
+  const note = page.locator(".official-note");
+  await note.locator("summary").waitFor();
+  assert.equal(await note.locator(".official-help").isVisible(), false);
+  assert(await page.locator(".freshness a[href='#sources']").isVisible());
+  await note.locator("summary").press("Enter");
+  assert(await note.locator(".official-help").isVisible());
+  await note.locator(".trust-link").click();
+  assert(page.url().endsWith("#sources"));
+  await page.locator(".source-detail bdi").waitFor();
+  await page.locator(".freshness-age").waitFor();
+  assert.equal(await page.locator(".freshness time").getAttribute("datetime"), manifest.generatedAt);
+  assert.equal(await page.locator(".banner").count(), 0);
+  assert((await page.locator(".channel-cta").boundingBox()).y < (await page.locator(".freshness").boundingBox()).y);
+  if (process.env.FRESH_SCREENSHOTS && ["ar","en"].includes(language)) {
+    await mkdir(process.env.FRESH_SCREENSHOTS,{recursive:true});
+    await page.screenshot({path:path.join(process.env.FRESH_SCREENSHOTS,language+".png")});
+  }
+});
+
+const promptEvents = page => page.evaluate(() => Array.from(window.dataLayer || [])
+  .filter(command => String(command[1]).startsWith("season_feedback"))
+  .map(command => [command[1], command[2]]));
+
+for (const language of languageRoutes) test(`season survey ${language}`, async t => {
+  const page = await openPage(t, () => "active", {
+    viewport: { width: language === "en" ? 1280 : 390, height: 844 },
+    permissions: ["clipboard-write"],
+  });
+  await page.goto(`${origin}/${language}/`);
+  const copy = page.locator(".copy-code");
+  const notice = page.locator(".code-notice");
+  const prompt = page.locator(".season-feedback");
+  await copy.waitFor();
+  assert.equal(await prompt.count(), 0);
+  await copy.click();
+  await notice.filter({ hasText: /\S/ }).waitFor();
+  await copy.click();
+  assert.equal(await prompt.count(), 0);
+  await page.locator(".next-code").click();
+  await copy.click();
+
+  const open = prompt.locator(".feedback-open");
+  const form = prompt.locator("form");
+  await open.waitFor();
+  assert.equal(await open.getAttribute("aria-expanded"), "false");
+  assert.equal(await form.isVisible(), false);
+  assert.equal(await page.locator("[role=dialog][open], dialog[open]").count(), 0);
+  await open.press("Enter");
+  await form.locator('[value="one_or_two"]').check();
+  await form.locator('[value="community_reports"]').check();
+  assert(await form.locator('[type="submit"]').isDisabled());
+  assert.deepEqual(await promptEvents(page), []);
+  await form.locator(".privacy-link").click();
+  await page.locator("#analytics-preferences button").first().click();
+  await prompt.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => Array.from(window.dataLayer || []).some(command => command[1] === "season_feedback_prompt_view"));
+  await open.click();
+  await open.click();
+  await form.locator('[type="submit"]').click();
+  assert.deepEqual(await promptEvents(page), [
+    ["season_feedback_prompt_view", {locale:language}],
+    ["season_feedback_prompt_open", {locale:language}],
+    ["season_feedback", {locale:language,key_outcome:"one_or_two",future_preference:"community_reports"}],
+  ]);
+  assert(await prompt.getByRole("status").evaluate(status => document.activeElement === status));
+  await page.reload();
+  await page.locator("#analytics-preferences").waitFor();
+  assert.equal(await prompt.count(), 0);
+});
+
+test("season survey outbound eligibility and durable dismissal", async t => {
+  const page = await openPage(t, () => "active", {
+    storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: consentKey, value: "granted" }] }] },
+  });
+  await page.addInitScript(() => {
+    document.addEventListener("click", event => {
+      if (event.target.closest?.(".official-action")) event.preventDefault();
+    });
+  });
+  await page.goto(origin + "/en/");
+  const prompt = page.locator(".season-feedback");
+  await page.locator(".official-action").click();
+  assert.equal(await prompt.count(), 0);
+  await page.locator(".next-code").click();
+  await page.locator(".official-action").click();
+  await prompt.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => Array.from(window.dataLayer || []).some(command => command[1] === "season_feedback_prompt_view"));
+  await prompt.locator(".feedback-dismiss").press("Enter");
+  assert.deepEqual(await promptEvents(page), [
+    ["season_feedback_prompt_view", {locale:"en"}],
+    ["season_feedback_prompt_dismiss", {locale:"en"}],
+  ]);
+  assert(await page.locator(".progress-card summary").evaluate(summary => document.activeElement === summary));
+  await page.reload();
+  await page.locator(".official-action").click();
+  await page.locator(".next-code").click();
+  await page.locator(".official-action").click();
+  assert.equal(await prompt.count(), 0);
+});
+
+for (const language of languageRoutes) {
+  for (const width of [390, 1280]) for (const colorScheme of ["light", "dark"]) {
+    for (const reducedMotion of ["reduce", "no-preference"]) {
+      test(`closure matrix ${language} ${width} ${colorScheme} ${reducedMotion}`, async (t) => {
+        const viewport = { width, height: 900 };
+        const page = await openPage(t, () => "archived", { viewport, colorScheme, reducedMotion });
+        const home = `${origin}/${language}/`;
+        const permanent = home + "winners/2026/";
+        await page.goto(home);
+        await page.locator(".season-stats").waitFor();
+        await assertHeroStats(page, records, localeMatrix[language][0]);
+        assert.equal(await page.locator("html").getAttribute("dir"), localeMatrix[language][1]);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.equal(await page.locator(".copy-code, .next-code").count(), 0);
+        assert.equal(await page.locator(".season-hero .winners-confetti").count(), reducedMotion === "reduce" ? 0 : 1);
+        await page.locator("header .privacy-link").click();
+        assert.equal(await page.locator('a[href="https://www.cloudflare.com/privacypolicy/"]').count(), 1);
+
+        const cta = page.locator(".channel-cta a");
+        const channel = await cta.getAttribute("href");
+        assert(channel?.startsWith("https://whatsapp.com/channel/"));
+        assert.equal(await cta.getAttribute("rel"), "noopener noreferrer");
+        if (process.env.CLOSURE_SCREENSHOTS &&
+          ((language === "ar" && width === 390 && colorScheme === "dark") ||
+           (language === "en" && width === 1280 && colorScheme === "light")) &&
+          reducedMotion === "reduce") {
+          await mkdir(process.env.CLOSURE_SCREENSHOTS, { recursive: true });
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({ path: path.join(process.env.CLOSURE_SCREENSHOTS, language + ".png") });
+        }
+
+        await page.locator(`footer a[href="/${language}/winners/2026/"]`).click();
+        assert.equal(page.url(), permanent);
+        assert.equal(await page.locator(".archive-winner-name").count(), records.length);
+        assert.equal(await page.locator(".channel-cta a").getAttribute("href"), channel);
+        assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), permanent);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const sitemap = await page.goto(origin + "/sitemap.xml");
+        assert.equal(sitemap.status(), 200);
+        const xml = await sitemap.text();
+        for (const lang of languageRoutes) assert(xml.includes(`<loc>${origin}/${lang}/winners/2026/</loc>`));
+      });
+    }
+  }
+}
+
+
+if (process.env.REFINEMENT_SCREENSHOTS) for (const language of ["ar", "en"]) {
+  test(`refinement screenshots ${language}`, async t => {
+    const dir = process.env.REFINEMENT_SCREENSHOTS;
+    await mkdir(dir, { recursive: true });
+    const options = {
+      colorScheme: language === "ar" ? "dark" : "light",
+      viewport: { width: language === "ar" ? 390 : 1120, height: 1000 },
+      permissions: ["clipboard-write"],
+    };
+    let mode = "active";
+    const page = await openPage(t, () => mode, options);
+    await page.clock.setFixedTime(new Date(Date.parse(manifest.generatedAt) + 9 * 86400000));
+    await page.goto(`${origin}/${language}/`);
+    await page.locator(".code").waitFor();
+    await page.screenshot({ path: path.join(dir, `active-${language}.png`) });
+    await page.locator(".copy-code").click();
+    await page.locator(".code-notice").filter({ hasText: /\S/ }).waitFor();
+    await page.locator(".next-code").click();
+    await page.locator(".copy-code").click();
+    await page.locator(".season-feedback").screenshot({ path: path.join(dir, `survey-prompt-${language}.png`) });
+    await page.locator(".feedback-open").click();
+    await page.locator(".season-feedback").screenshot({ path: path.join(dir, `survey-open-${language}.png`) });
+    await page.locator(".freshness").screenshot({ path: path.join(dir, `freshness-${language}.png`) });
+    mode = "archived";
+    await page.reload();
+    await page.locator(".season-stats").waitFor();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: path.join(dir, `archived-home-${language}.png`) });
+    await page.goto(`${origin}/${language}/winners/2026/`);
+    await page.locator(".country-summary").waitFor();
+    await page.screenshot({ path: path.join(dir, `permanent-winners-${language}.png`) });
+    await page.locator(".archive-winner-list li").first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(dir, `winners-list-${language}.png`) });
+  });
+}
+
+
+const compactShots = process.env.COMPACT_SCREENSHOTS;
+const baselineBuild = process.env.COMPACT_BASELINE_BUILD;
+for (const language of languageRoutes) {
+  test(`compact safety note ${language} preserves disclosure and surfaces retention on mobile`, async t => {
+    const options = { viewport: { width: 390, height: 844 }, colorScheme: language === "ar" ? "dark" : "light",
+      permissions: ["clipboard-write"] };
+    const capture = compactShots && ["ar", "en"].includes(language);
+    const url = `${origin}/${language}/`;
+    async function engage(page) {
+      await page.goto(url);
+      await page.locator(".winners-banner").waitFor();
+      await page.locator(".copy-code").click();
+      await page.locator(".code-notice").filter({ hasText: /\S/ }).waitFor();
+      await page.locator(".next-code").click();
+      await page.locator(".copy-code").click();
+      await page.locator(".season-feedback").waitFor();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const channel = await page.locator(".channel-cta").boundingBox();
+      const survey = await page.locator(".season-feedback").boundingBox();
+      return { channel, survey };
+    }
+
+    const page = await openPage(t, () => "active", options);
+    const updated = await engage(page);
+    assert(updated.channel.y + updated.channel.height <= options.viewport.height);
+    assert(updated.survey.y >= updated.channel.y + updated.channel.height);
+    if (capture) assert(updated.survey.y < options.viewport.height);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const note = page.locator(".official-note");
+    const toggle = note.locator("summary");
+    const openNusuk = page.locator(".official-action");
+    assert.equal(await openNusuk.getAttribute("aria-describedby"), "official-summary");
+    assert.equal(await note.locator(".official-help").isVisible(), false);
+
+    if (capture) {
+      await mkdir(compactShots, { recursive: true });
+      await page.screenshot({ path: path.join(compactShots, `mobile-${language}.png`) });
+    }
+    if (baselineBuild) {
+      builds.baseline = baselineBuild;
+      const baseline = await openPage(t, () => "baseline", options);
+      const previous = await engage(baseline);
+      assert(updated.channel.y < previous.channel.y);
+      assert(updated.survey.y < previous.survey.y);
+      t.diagnostic(`WhatsApp y=${Math.round(previous.channel.y)} → ${Math.round(updated.channel.y)}; survey y=${Math.round(previous.survey.y)} → ${Math.round(updated.survey.y)} CSS px`);
+      if (capture) await baseline.screenshot({ path: path.join(compactShots, `before-${language}.png`) });
+    }
+    await toggle.press("Space");
+    assert(await note.locator(".official-help").isVisible());
+    assert.equal(await note.getAttribute("open"), "");
+    assert.equal(await note.locator(".trust-link").getAttribute("href"), "#sources");
+    if (capture) await page.locator("#browser").screenshot({ path: path.join(compactShots, `expanded-note-${language}.png`) });
+    await toggle.press("Enter");
+    assert.equal(await note.locator(".official-help").isVisible(), false);
+    assert(await page.locator(".freshness a[href='#sources']").isVisible());
+  });
+
+  test(`country summary proportional bars ${language} on both archive surfaces`, async t => {
+    const page = await openPage(t, () => "archived", { viewport: { width: 390, height: 844 },
+      colorScheme: language === "ar" ? "dark" : "light", reducedMotion: "reduce" });
+    const home = `${origin}/${language}/`;
+    const expected = new Map();
+    for (const { country } of records) if (country) expected.set(country, (expected.get(country) || 0) + 1);
+    const peak = Math.max(...expected.values());
+    const capture = compactShots && ["ar", "en"].includes(language);
+    for (const [surface, url, list] of [
+      ["archived-home", home, ".season-winners"],
+      ["permanent", home + "winners/2026/", ".archive-winner-list"],
+    ]) {
+      await page.goto(url);
+      const summary = page.locator("#archive-countries");
+      await summary.waitFor();
+      assert.equal(await page.locator("html").getAttribute("dir"), localeMatrix[language][1]);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const items = await summary.locator("li").evaluateAll(rows => rows.map(row => {
+        const track = row.querySelector(".country-summary-track");
+        const bar = row.querySelector(".country-summary-bar");
+        return { country: row.dataset.country, count: row.querySelector("strong").textContent,
+          flag: row.querySelector(".country-summary-name [aria-hidden=true]").textContent,
+          fill: bar.getBoundingClientRect().width / track.getBoundingClientRect().width,
+          motion: window.getComputedStyle(bar).animationName };
+      }));
+      assert.equal(items.length, expected.size);
+      for (const { country, count, flag, fill, motion } of items) {
+        assert.equal(count, expected.get(country).toLocaleString(localeMatrix[language][0]));
+        assert.equal(flag, String.fromCodePoint(...[...country].map(letter => letter.charCodeAt(0) + 127397)));
+        assert(Math.abs(fill - expected.get(country) / peak) < 0.005);
+        assert.equal(motion, "none");
+      }
+      await page.locator(list).waitFor();
+      assert((await summary.boundingBox()).y < (await page.locator(list).boundingBox()).y);
+      if (capture) {
+        await mkdir(compactShots, { recursive: true });
+        await summary.screenshot({ path: path.join(compactShots, `${surface}-countries-${language}.png`) });
+        await summary.evaluate(element => element.scrollIntoView({ block: "start" }));
+        await page.screenshot({ path: path.join(compactShots, `${surface}-list-${language}.png`) });
+      }
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    assert.equal(await page.locator(".country-summary-bar").first().evaluate(bar =>
+      window.getComputedStyle(bar).animationDuration), "0.18s");
+  });
 }

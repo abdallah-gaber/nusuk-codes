@@ -255,3 +255,29 @@ Withdrawal immediately stops application events/page views, sets ga-disable-MEAS
 Before activation, validate on a real property with Enhanced Measurement completely off and no extra tags/destinations: inspect all requests (including automatic session/engagement events and unload/beacon traffic), canonical page context, absence of code values/queries, exactly one manual page_view per locale transition, and no subsequent collection after withdrawal or cross-tab withdrawal. Also throttle/block the Google script, grant then withdraw before it loads, and test regrant/reload. If vendor collection after withdrawal or sensitive parameters appear, leave Google disabled and investigate; the local test doubles cannot certify those behaviors. No real-property ingestion or physical Instagram/Facebook/iOS/Android testing is claimed.
 
 Review validation: 40 affected clipboard, preferences, sharing and analytics tests passed; lint, typecheck and production build passed. Eight local viewport checks (four languages at 320/390px) confirmed the header link stays visible, is at least 44px tall and introduces no horizontal overflow; its action opens the panel and focuses the summary. Equal accept/decline markup is tested with an eligible analytics test double; the local browser preview has no Google ID and correctly loads no Google tag. [Mobile header](qa/growth/review-privacy-header-320.jpg) · [Opened inline panel](qa/growth/review-privacy-open-320.jpg). Existing 11,779-record dataset is preserved byte-for-byte against main; no Firestore access or deployment is needed for these fixes. Earlier Lighthouse/screenshots above describe the milestone build before this follow-up, not a new audit of these changes.
+
+### Season feedback and retention
+
+Use the [registered event-scoped dimensions](#registered-ga4-custom-dimensions). For `season_feedback` use `locale`, `key_outcome` (several, one_or_two, none, not_tried) and `future_preference` (recent_codes, submit_code, community_reports, reminders, satisfied). Each event contains one pair of choices. In Explore → Free form, filter Event name exactly to season_feedback, set rows to key_outcome, columns to future_preference, and values to Event count. Break down by locale if sample sizes permit. Check Realtime or DebugView on an explicitly consented session after owner release. The site records only a dismissal/queued marker locally. No answers are stored locally. Queueing does not confirm delivery. Clearing browser data or changing browsers can allow another response. Report responses and their denominator as voluntary self-reports, with consent and selection bias.
+
+For `next_season_channel_click`, use `locale`, `season_status` and `cta_placement` (code_browser, finale, winners_archive). Compare clicks with independently observed follower totals. They measure different things.
+
+### Engaged feedback prompt
+
+The homepage offers the expandable, inline survey after two distinct actions in the current page. In Active mode these are successful community code copies or clicks on a code's Open Nusuk link. A repeat of the same action on the same code counts once. In Archived mode, two distinct visits to the finale's winner or historical-code sections or opening the progress panel qualify. The qualification state stays in memory. The existing dismissal and queued markers remain the only survey state persisted across visits.
+
+| Event | Trigger | Parameters |
+| --- | --- | --- |
+| `season_feedback_prompt_view` | At least half the prompt heading comes into view in a foreground tab with consent, once per page load. | `locale` |
+| `season_feedback_prompt_open` | First expansion while consent allows tracking. | `locale` |
+| `season_feedback_prompt_dismiss` | Explicit dismissal while consent allows tracking. | `locale` |
+| `season_feedback` | The existing response event, queued after both answers are selected and analytics consent is granted. | Existing `locale`, `key_outcome`, `future_preference` |
+
+No additional GA4 custom dimensions are required for this follow-up. The new event names are reportable using GA4's built-in Event name dimension and use the existing `locale` parameter. The code, action count and eligibility rule stay local. No pre-consent actions are sent later. Clicks on Open Nusuk measure outbound intent. The project cannot observe app opening, redemption or keys earned. A view, open or dismiss measures its specific action and can have a different consent window from a submission.
+
+The manual event catalog previously measured the code browser and creator-support sections coming into view, successful copies, next/skip/tried, outbound clicks and feature expansions. It had no deep-scroll, footer-reach or survey-visibility event. The earlier survey captured qualifying submissions only, and site instructions disable Enhanced Measurement. Existing Vercel page views and browser analytics cannot reconstruct how many visitors saw or opened that survey. The new prompt events begin with this release.
+
+
+### Registered GA4 custom dimensions
+
+The owner confirmed that all nine event-scoped custom dimensions are registered in the production GA4 property. The exact parameter names are `locale`, `previous_locale`, `source`, `share_method`, `feature`, `season_status`, `cta_placement`, `key_outcome` and `future_preference`. Release acceptance still requires a consented production smoke test of event receipt after owner-approved deployment.

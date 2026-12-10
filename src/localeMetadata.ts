@@ -1,3 +1,4 @@
+import { archivePath, archiveCopy } from "./winners/archive2026";
 import { archiveLabels } from "./archiveLabels";
 import { direction, languages, languageNames, SITE_URL, translate, type Language } from "./i18n";
 
@@ -48,11 +49,12 @@ export function staticIntroduction(language: Language, archived = false) {
   const t = (key: Parameters<typeof translate>[1]) => escapeHtml(translate(language, key));
   const links = languages.map((locale) => '<a href="/' + locale + '/" lang="' + locale + '">' +
     escapeHtml(languageNames[locale]) + "</a>").join(" · ");
+  const archiveLink = '<a href="' + archivePath(language) + '">' + archiveCopy[language][0] + "</a>";
   if (archived) {
     const labels = archiveLabels[language];
     return '<main class="static-intro"><h1>' + t("brand") + "</h1><h2>" + escapeHtml(labels.title) +
       "</h2><p>" + escapeHtml(labels.description) + "</p><p>" + escapeHtml(labels.thanks) +
-      "</p><p>" + escapeHtml(labels.farewell) + "</p><p>" + t("footerDisclaimer") + '</p><nav aria-label="' + t("language") + '">' + links + "</nav></main>";
+      "</p><p>" + escapeHtml(labels.farewell) + "</p><p>" + t("footerDisclaimer") + "</p>" + archiveLink + '<nav aria-label="' + t("language") + '">' + links + "</nav></main>";
   }
   const steps = [1, 2, 3].map((number) => {
     const title = ("step" + number + "Title") as Parameters<typeof translate>[1];
@@ -64,7 +66,7 @@ export function staticIntroduction(language: Language, archived = false) {
     '</p><a href="https://services.nusuk.sa/app" rel="noopener noreferrer">' + t("officialIntroAction") +
     "</a><h2>" + t("howTitle") + "</h2><ol>" + steps + "</ol><h2>" + t("transparencyTitle") +
     "</h2><p>" + t("transparencyBody") + "</p><p>" + t("footerDisclaimer") +
-    '</p><nav aria-label="' + t("language") + '">' + links + "</nav></main>";
+    "</p>" + archiveLink + '<nav aria-label="' + t("language") + '">' + links + "</nav></main>";
 }
 export function localizedHtml(html: string, language: Language, preview = false, archived = false): string {
   const metadata = localeMetadata(language, archived);

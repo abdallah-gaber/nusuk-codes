@@ -16,6 +16,10 @@ function localeValue(language: Language) {
 const LocaleContext = createContext({ ...localeValue("ar"), setLanguage: (language: Language) => { void language; } });
 export const useLocale = () => useContext(LocaleContext);
 
+export function FixedLocale({ language, children }: { language: Language; children: ReactNode }) {
+  return <LocaleContext.Provider value={{...localeValue(language), setLanguage: () => {}}}>{children}</LocaleContext.Provider>;
+}
+
 export function LocaleProvider({ children, initialLanguage }: { children: ReactNode; initialLanguage?: Language }) {
   const [language, updateLanguage] = useState<Language>(() => {
     if (initialLanguage) return initialLanguage;

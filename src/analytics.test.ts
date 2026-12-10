@@ -83,6 +83,19 @@ describe("consent-gated production analytics", () => {
     expect(runtime.disable).toHaveBeenLastCalledWith("G-TEST123456", false);
     expect(runtime.load).toHaveBeenCalledTimes(1);
   });
+  it("sends channel clicks only while opted in", () => {
+    const {client, runtime} = fixture();
+    const click = () => client.track("next_season_channel_click", {locale: "ur", season_status: "archived", cta_placement: "finale"});
+    expect(click()).toBe(false); client.setConsent("granted"); expect(click()).toBe(true);
+    client.setConsent("denied"); expect(click()).toBe(false);
+    expect(runtime.send.mock.calls.filter(args => args[1] === "next_season_channel_click")).toHaveLength(1);
+  });
+  it("reports a failed feedback enqueue and rejects free-text answers", () => {
+    const {client,runtime}=fixture(); client.setConsent("granted");
+    runtime.send.mockImplementation(() => {throw Error("blocked");});
+    expect(client.track("season_feedback",{locale:"en",key_outcome:"none",future_preference:"recent_codes"})).toBe(false);
+    expect(eventPayload("season_feedback",{locale:"en",key_outcome:"private answer",future_preference:"recent_codes"})).toBeUndefined();
+  });
   it("allows browsing when tag loading or send is blocked", () => {
     const { client, runtime } = fixture();
     runtime.load.mockImplementation(() => { throw new Error("network"); });
@@ -102,6 +115,11 @@ describe("consent-gated production analytics", () => {
 });
 describe("bounded non-sensitive events", () => {
   const samples: { [N in keyof AnalyticsEvents]: AnalyticsEvents[N] } = {
+    season_feedback_prompt_view: { locale: "en" },
+    season_feedback_prompt_open: { locale: "en" },
+    season_feedback_prompt_dismiss: { locale: "en" },
+    season_feedback: {locale:"en", key_outcome:"not_tried", future_preference:"satisfied"},
+    next_season_channel_click: { locale: "ar", season_status: "active", cta_placement: "code_browser" },
     copy_code: { locale: "en", source: "browser" }, next_code: { locale: "en" },
     skip_code: { locale: "en" }, mark_tried: { locale: "en" }, undo_tried: { locale: "en" },
     open_nusuk: { locale: "en", source: "intro" }, language_change: { locale: "ur", previous_locale: "en" },
