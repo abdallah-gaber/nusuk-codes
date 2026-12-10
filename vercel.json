@@ -26,9 +26,21 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/assets/:legacy(index-D1ubBwTV|Winners-C_eodhif|index-DFf0nees|Winners-BSR2jUMr|index-CnfiarxG|Winners-CgnFIxLH).js",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    },
+    {
+      "source": "/release-recovery.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
     }
   ],
   "rewrites": [
+    {"source": "/assets/index-DFf0nees.js", "destination": "/release-recovery.js"},
+    {"source": "/assets/Winners-BSR2jUMr.js", "destination": "/release-recovery.js"},
+    {"source": "/assets/index-CnfiarxG.js", "destination": "/release-recovery.js"},
+    {"source": "/assets/Winners-CgnFIxLH.js", "destination": "/release-recovery.js"},
     {"source": "/assets/index-D1ubBwTV.js", "destination": "/release-recovery.js"},
     {"source": "/assets/Winners-C_eodhif.js", "destination": "/release-recovery.js"},
     {"source": "/en/winners/2026/", "destination": "/en/winners/2026/index.html"},

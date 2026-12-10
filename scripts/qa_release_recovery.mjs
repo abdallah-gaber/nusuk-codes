@@ -1,7 +1,7 @@
 /* global localStorage, sessionStorage */
-// Run with the 57ef909 and hotfix Active builds using production build settings.
+// Run with a previous production build and this hotfix build, using Active production settings.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve } from "node:path";
 import process from "node:process";
@@ -12,11 +12,18 @@ const { chromium, devices } = await import(process.env.PLAYWRIGHT_MODULE
   ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href
   : "playwright");
 const [previousBuild, hotfixBuild] = process.argv.slice(2).map(path => resolve(path));
-assert.ok(previousBuild && hotfixBuild, "Pass the 57ef909 production build and the hotfix build.");
+assert.ok(previousBuild && hotfixBuild, "Pass a previous production build and the hotfix build.");
 const { rewrites } = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
-const oldEntry = "/assets/index-D1ubBwTV.js";
-const oldWinners = "/assets/Winners-C_eodhif.js";
+const assets = await readdir(join(previousBuild, "assets"));
+const asset = prefix => {
+  const matches = assets.filter(name => name.startsWith(prefix) && name.endsWith(".js"));
+  assert.equal(matches.length, 1, `Expected one previous ${prefix} asset.`);
+  return "/assets/" + matches[0];
+};
+const oldEntry = asset("index-");
+const oldWinners = asset("Winners-");
+
 let browser;
 
 before(async () => { browser = await chromium.launch({ channel: "chrome" }); });
@@ -56,7 +63,7 @@ for (const cachedEntry of [false, true]) {
     page.on("pageerror", error => errors.push(error.message));
     const url = `http://127.0.0.1:${server.address().port}/en/?ref=returning#browser`;
     await page.goto(url);
-    await page.getByText("Winner #39", { exact: true }).waitFor();
+    await page.locator("#winners-title").waitFor({ state: "attached" });
     await page.getByRole("button", { name: "Tried", exact: true }).click();
     await page.getByRole("button", { name: /Change theme/ }).click();
     await page.evaluate(() => {
