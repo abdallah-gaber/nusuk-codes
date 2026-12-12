@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "presentationEnabled": true,
-  "updatedAt": "2026-12-11T15:58:44Z",
+  "updatedAt": "2026-12-12T13:55:56Z",
   "ramadanUmrah": {
     "startsOn": "2026-11-21",
     "endsOn": "2026-11-30",
@@ -417,6 +417,16 @@
       "winnerOrdinal": 41,
       "announcementUrl": "https://x.com/MyNusuk/status/2131398617076261004",
       "verifiedAt": "2026-12-11T15:58:44Z"
+    },
+    {
+      "id": "winner-0042",
+      "displayName": "ESRAA ATALLA",
+      "country": "EG",
+      "prize": "umrah",
+      "announcedOn": "2026-12-12",
+      "winnerOrdinal": 42,
+      "announcementUrl": "https://x.com/MyNusuk/status/2131741667250106595",
+      "verifiedAt": "2026-12-12T13:55:56Z"
     }
   ]
 }
