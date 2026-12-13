@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "presentationEnabled": true,
-  "updatedAt": "2026-12-12T13:55:56Z",
+  "updatedAt": "2026-12-13T14:05:00Z",
   "ramadanUmrah": {
     "startsOn": "2026-11-21",
     "endsOn": "2026-11-30",
@@ -427,6 +427,16 @@
       "winnerOrdinal": 42,
       "announcementUrl": "https://x.com/MyNusuk/status/2131741667250106595",
       "verifiedAt": "2026-12-12T13:55:56Z"
+    },
+    {
+      "id": "winner-0043",
+      "displayName": "AYESHA MUSTAFA",
+      "country": "PK",
+      "prize": "umrah",
+      "announcedOn": "2026-12-13",
+      "winnerOrdinal": 43,
+      "announcementUrl": "https://x.com/MyNusuk/status/2132112466733650096",
+      "verifiedAt": "2026-12-13T14:05:00Z"
     }
   ]
 }
