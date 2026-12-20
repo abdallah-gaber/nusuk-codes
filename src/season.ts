@@ -12,8 +12,8 @@ export const season: { verifiedDates: VerifiedSeasonDates | null } = {
 };
 
 export function resolveSeasonStatus(value: string | undefined): SeasonStatus {
-  if (value === undefined || value === "active") return "active";
-  if (value === "archived") return "archived";
+  if (value === undefined || value === "archived") return "archived";
+  if (value === "active") return "active";
   throw new Error("NUSUK_SEASON_STATUS must be active or archived");
 }
 

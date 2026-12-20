@@ -12,8 +12,8 @@ import { resolveSeasonStatus, season, validateSeasonDates } from "./season";
 const template = readFileSync("index.html", "utf8");
 
 describe("owner-controlled season", () => {
-  it("defaults to Active and requires explicit selection of Archived", () => {
-    expect(resolveSeasonStatus(undefined)).toBe("active");
+  it("defaults to Archived and supports explicit Active rollback", () => {
+    expect(resolveSeasonStatus(undefined)).toBe("archived");
     expect(resolveSeasonStatus("active")).toBe("active");
     expect(resolveSeasonStatus("archived")).toBe("archived");
     for (const value of ["", "Archived", "upcoming", "2026-12-20"]) {
@@ -57,7 +57,7 @@ describe("owner-controlled season", () => {
 
   it.each(languages)("%s shows season dates only when the reviewed configuration has them", (language) => {
     const previous = season.verifiedDates;
-    const render = () => renderToStaticMarkup(<LocaleProvider initialLanguage={language}><SeasonHero stats={{ winners: 5, countries: 3 }} /></LocaleProvider>);
+    const render = () => renderToStaticMarkup(<LocaleProvider initialLanguage={language}><SeasonHero stats={{ winners: 5, countries: 3 }} codeCount={13062} /></LocaleProvider>);
     try {
       season.verifiedDates = null;
       expect(render()).not.toContain("<time");

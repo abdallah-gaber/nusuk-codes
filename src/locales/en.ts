@@ -4,7 +4,7 @@ export const en = {
   channelTitle: "Nusuk Codes Hub on WhatsApp",
   channelAction: "Follow on WhatsApp",
   channelActive: "Our community channel shares challenge updates, verified winner announcements and news of any officially announced future challenge.",
-  channelArchived: "Stay in touch with our community. We’ll share the news if Nusuk officially announces another challenge.",
+  channelArchived: "Stay in touch with the Nusuk Codes Hub community.",
   "historySynced": "Your history was updated in another tab.",
   "tinyProgress": "Less than 0.1%",
   "triedNotice": "Saved as a local attempt, not confirmation that the code works.",

@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { archiveLabels } from "./archiveLabels";
 import { useLocale } from "./LocaleProvider";
+import { archivePath } from "./winners/archive2026";
 import { formatDate } from "./presentation";
 import { SeasonEmblem, SeasonStats } from "./SeasonHeroDetails";
 import { season } from "./season";
 import { WinnerCelebration, motionQuery } from "./winners/Celebration";
 
-export function SeasonHero({ stats, onExplore }: {
+export function SeasonHero({ stats, codeCount }: {
   stats: { winners: number; countries: number };
-  onExplore?: (section: "winners" | "historical_codes") => void;
+  codeCount: number;
 }) {
   const { language } = useLocale();
   const labels = archiveLabels[language];
@@ -40,10 +41,10 @@ export function SeasonHero({ stats, onExplore }: {
       </p>}
       <p>{labels.thanks}</p>
       <p className="season-farewell">{labels.farewell}</p>
-      <SeasonStats stats={stats} language={language} />
+      <SeasonStats stats={stats} language={language} codeCount={codeCount} />
       <nav aria-label={labels.status}>
-        <a className="primary" href="#winners-history" onClick={() => onExplore?.("winners")}>{labels.winners}</a>
-        <a href="#browser" onClick={() => onExplore?.("historical_codes")}>{labels.codes}</a>
+        <a className="primary" href={archivePath(language)}>{labels.winners}</a>
+        <a href="#browser">{labels.codes}</a>
       </nav>
     </section>
   );

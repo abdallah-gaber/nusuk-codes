@@ -36,6 +36,7 @@ import { SeasonHero } from "./SeasonHero";
 import { WinnersByCountry } from "./winners/WinnersByCountry";
 import { winnerStats, type WinnersArchive } from "./winners/data";
 import winnersData from "./winners/data.json";
+import seasonManifest from "../public/data/manifest.json";
 
 const archived = __SEASON_STATUS__ === "archived";
 const archivedRecords = __SEASON_STATUS__ === "archived" ? (winnersData as WinnersArchive).records : [];
@@ -329,8 +330,7 @@ function App() {
       </header>
       <main>
         {archived ? <>
-          {finaleStats && <SeasonHero stats={finaleStats} onExplore={recordFeedbackAction} />}
-          <ChannelCta language={language} status="archived" placement="finale" onFollow={() => analytics.track("next_season_channel_click", {locale: language, season_status: "archived", cta_placement: "finale"})} />
+          {finaleStats && <SeasonHero stats={finaleStats} codeCount={seasonManifest.codeCount} />}
           {__WINNERS_ENABLED__ && <WinnersByCountry records={archivedRecords} language={language} />}
           <section id="winners-history" className="season-winners" aria-labelledby="winners-history-title" tabIndex={-1}>
             <Suspense fallback={<h2 id="winners-history-title">{archive.winners}</h2>}><ArchivedWinners /></Suspense>
@@ -443,19 +443,19 @@ function App() {
           </div>
         )}
         {!archived && <ChannelCta language={language} status="active" placement="code_browser" onFollow={() => analytics.track("next_season_channel_click", {locale: language, season_status: "active", cta_placement: "code_browser"})} />}
-        {feedbackEligible && <SeasonFeedback consent={consent} onDismiss={() => progressSummary.current?.focus()} />}
+        {archived && <ChannelCta language={language} status="archived" placement="finale" onFollow={() => analytics.track("next_season_channel_click", {locale: language, season_status: "archived", cta_placement: "finale"})} />}
+        {!archived && feedbackEligible && <SeasonFeedback consent={consent} onDismiss={() => progressSummary.current?.focus()} />}
         <section className="freshness" aria-label={t("dataFreshness")}>
           <p>{feed ? <>
             <strong>{t(feed.cached ? "cachedDate" : "releaseDate")}</strong>{" "}
             <time dateTime={feed.manifest.generatedAt}>{formatDate(feed.manifest.generatedAt, language)}</time>
-            {stale && <span className="freshness-age">{t("staleNotice")}</span>}
+            {!archived && stale && <span className="freshness-age">{t("staleNotice")}</span>}
           </> : loading ? t("seasonLoading") : t("seasonUnavailable")}</p>
-          {feed && <p>{t("freshnessMeaning")} <a href="#sources">{t("sourceNav")}</a></p>}
+          {feed && <p>{archived ? archive.codeNotice : t("freshnessMeaning")} <a href="#sources">{t("sourceNav")}</a></p>}
         </section>
         <details className="progress-card" onToggle={(event) => {
           if (!event.currentTarget.open) return;
           analytics.track("secondary_feature_open", { locale: language, feature: "progress" });
-          if (archived) recordFeedbackAction("progress");
         }}>
           <summary ref={progressSummary}>
             <strong>{t("yourJourney")}</strong>
@@ -518,15 +518,14 @@ function App() {
             <h2>{t("transparencyTitle")}</h2>
             {feed && <p>{formatSeason(feed.manifest.season, language)}</p>}
             <p>
-              {t("transparencyBody")}</p>
+              {archived ? archive.codeNotice : t("transparencyBody")}</p>
             {entry && (
               <p className="source-detail">
                 {t("observedSource")}{" "}<bdi dir="ltr">{entry.source}</bdi> {t("observedDate")}{" "}
                 {formatDate(`${entry.observedAt}T00:00:00Z`, language)}
               </p>
             )}
-            <p className="source-detail">
-              {t("sourceDisclaimer")}</p>
+            <p className="source-detail">{t("sourceDisclaimer")}</p>
           </div>
         </section>
         <section id="faq" className="faq">

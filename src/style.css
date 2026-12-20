@@ -679,6 +679,7 @@ dialog p { margin-block: 8px 12px; }
   border-block: 1px solid #e4c78955;
   background: #12312755;
 }
+.season-stats-with-codes { grid-template-columns: repeat(3, minmax(0, 1fr)); max-inline-size: 420px; }
 .season-stats div { display: flex; flex-direction: column; padding-inline: 5px; }
 .season-stats div + div { border-inline-start: 1px solid #e4c78955; }
 .season-stats dt { font-size: .875rem; line-height: 1.45; }
@@ -806,12 +807,6 @@ dialog p { margin-block: 8px 12px; }
 }
 .channel-icon svg { inline-size: 1.6rem; }
 .channel-cta > a { margin-inline-start: auto; }
-.channel-finale {
-  border-color: #ba9954;
-  background: #163e31;
-  color: #fff8e9;
-}
-.channel-finale > a { background: #f4d995; color: #18392e; }
 
 .archive-panel {
   margin-block: 1rem;

@@ -12,6 +12,9 @@ import type { SeasonStatus } from "../season";
 export function archiveDocument(lang: Language, data: WinnersArchive, status: SeasonStatus, css: string[], js: string, preview: boolean, releaseRecovery: string) {
   const [title, active, ended] = archiveCopy[lang];
   const description = status === "active" ? active : ended;
+  const canonical = SITE_URL + archivePath(lang);
+  const pageTitle = title + " · " + translate(lang, "brand");
+  const pageDescription = description + " " + winnersLabels[lang].partial;
   const labels = winnersLabels[lang];
   const season = archiveLabels[lang];
   const countries = new Intl.DisplayNames([locales[lang]], { type: "region" });
@@ -22,8 +25,19 @@ export function archiveDocument(lang: Language, data: WinnersArchive, status: Se
   return "<!doctype html>" + renderToStaticMarkup(<html lang={lang} dir={direction(lang)}><head>
     <meta charSet="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <script dangerouslySetInnerHTML={{ __html: releaseRecovery }} />
-    <title>{title + " · " + translate(lang, "brand")}</title><meta name="description" content={description + " " + labels.partial} />
-    <link rel="canonical" href={SITE_URL + archivePath(lang)} />
+    <title>{pageTitle}</title><meta name="description" content={pageDescription} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+      "@context": "https://schema.org", "@type": "CollectionPage", name: title,
+      url: canonical, inLanguage: lang, description: pageDescription,
+    }).replaceAll("<", "\\u003c") }} />
+    <link rel="canonical" href={canonical} />
     {languages.map(language => <link key={language} rel="alternate" hrefLang={language} href={SITE_URL + archivePath(language)} />)}
     <link rel="alternate" hrefLang="x-default" href={SITE_URL + archivePath("ar")} />
     {preview && <meta name="robots" content="noindex, nofollow" />}

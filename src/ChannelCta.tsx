@@ -8,8 +8,7 @@ export type ChannelPlacement = "code_browser" | "finale" | "winners_archive";
 export function ChannelCta({ language, status, placement, onFollow }: {
   language: Language; status: SeasonStatus; placement: ChannelPlacement; onFollow?: () => void;
 }) {
-  const prominent = status === "archived";
-  return <aside className={"channel-cta" + (prominent ? " channel-finale" : "")} aria-label={translate(language, "channelAction")}>
+  return <aside className="channel-cta" aria-label={translate(language, "channelAction")}>
     <div className="channel-message">
       <span className="channel-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" focusable="false">
@@ -19,10 +18,10 @@ export function ChannelCta({ language, status, placement, onFollow }: {
       </span>
       <div>
         <strong>{translate(language, "channelTitle")}</strong>
-        <p>{translate(language, prominent ? "channelArchived" : "channelActive")}</p>
+        <p>{translate(language, status === "archived" ? "channelArchived" : "channelActive")}</p>
       </div>
     </div>
-    <a className={prominent ? "primary" : "secondary"} href={channelUrl} target="_blank" rel="noopener noreferrer"
+    <a className="secondary" href={channelUrl} target="_blank" rel="noopener noreferrer"
       data-placement={placement} onClick={onFollow}>
       {translate(language, "channelAction")} <span aria-hidden="true">↗</span>
       <span className="sr-only"> {translate(language, "newWindow")}</span>

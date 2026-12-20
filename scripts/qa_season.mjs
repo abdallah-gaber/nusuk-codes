@@ -204,7 +204,7 @@ async function assertWinnerRows(winners, expected, locale) {
 async function assertHeroStats(page, expected, locale) {
   const countries = new Set(expected.map(record => record.country).filter(Boolean));
   const values = await page.locator(".season-stats dd").allTextContents();
-  assert.deepEqual(values, [expected.length.toLocaleString(locale), countries.size.toLocaleString(locale)]);
+  assert.deepEqual(values, [expected.length.toLocaleString(locale), manifest.codeCount.toLocaleString(locale), countries.size.toLocaleString(locale)]);
 }
 
 function ordered(records) {
@@ -256,7 +256,11 @@ for (const [language, [locale, dir, title, viewAll, showFewer]] of Object.entrie
     await page.locator("header .privacy-link").click();
     assert.equal(await page.locator("#analytics-preferences").getAttribute("open"), "");
     assert.equal(await page.locator(".preference-actions button").count(), 2);
-    await page.locator(".season-hero a[href='#winners-history']").press("Enter");
+    assert.equal(await page.locator(".season-hero .primary").getAttribute("href"), `/${language}/winners/2026/`);
+    await page.locator(".season-hero a[href='#browser']").press("Enter");
+    await page.locator(".progress-card summary").click();
+    assert.equal(await page.locator(".season-feedback").count(), 0);
+    await page.locator("footer a[href='#winners-history']").press("Enter");
     assert.equal(await page.evaluate(() => document.activeElement.id), "winners-history");
     const winners = page.locator(".season-winners");
     await winners.locator("h2 span").waitFor();
@@ -412,7 +416,7 @@ for (const mode of ["active", "archived"]) for (const language of languageRoutes
         assert(y + height <= Math.min(ctaBox.y, 844));
       }
     } else {
-      assert.equal(await cta.locator("a.primary").count(), 1);
+      assert.equal(await cta.locator("a.secondary").count(), 1);
     }
     const channelClicks = () => page.evaluate(() => Array.from(window.dataLayer || [])
       .filter(command => command[1] === "next_season_channel_click").map(command => command[2]));
