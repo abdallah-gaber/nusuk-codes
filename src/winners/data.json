@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "presentationEnabled": true,
-  "updatedAt": "2026-12-19T13:56:58Z",
+  "updatedAt": "2026-12-20T14:56:14Z",
   "ramadanUmrah": {
     "startsOn": "2026-11-21",
     "endsOn": "2026-11-30",
@@ -497,6 +497,16 @@
       "winnerOrdinal": 49,
       "announcementUrl": "https://x.com/MyNusuk/status/2134285674824036721",
       "verifiedAt": "2026-12-19T13:56:58Z"
+    },
+    {
+      "id": "winner-0050",
+      "displayName": "SHOFIFATUR ROHMAH",
+      "country": "ID",
+      "prize": "umrah",
+      "announcedOn": "2026-12-20",
+      "winnerOrdinal": 50,
+      "announcementUrl": "https://x.com/MyNusuk/status/2134661641971143096",
+      "verifiedAt": "2026-12-20T14:56:14Z"
     }
   ]
 }
