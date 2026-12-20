@@ -13,11 +13,12 @@ export function SeasonEmblem() {
   </div>;
 }
 
-export function SeasonStats({ stats, language }: { stats: { winners: number; countries: number }; language: Language }) {
+export function SeasonStats({ stats, language, codeCount }: { stats: { winners: number; countries: number }; language: Language; codeCount?: number }) {
   const labels = archiveLabels[language];
   const number = new Intl.NumberFormat(locales[language]);
-  return <dl className="season-stats">
+  return <dl className={codeCount === undefined ? "season-stats" : "season-stats season-stats-with-codes"}>
     <div><dt>{labels.verifiedWinners}</dt><dd>{number.format(stats.winners)}</dd></div>
+    {codeCount !== undefined && <div><dt>{labels.collectedCodes}</dt><dd>{number.format(codeCount)}</dd></div>}
     <div><dt>{labels.countries}</dt><dd>{number.format(stats.countries)}</dd></div>
   </dl>;
 }

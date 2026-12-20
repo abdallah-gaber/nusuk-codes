@@ -25,7 +25,7 @@ before(async () => {
     if (version === "old") args.push("--config", "scripts/fixtures/season-winners.vite.mjs");
     execFileSync(process.execPath, args, {
       cwd: root,
-      env: { ...process.env, NUSUK_SEASON_STATUS: "active", VERCEL_ENV: "production" },
+      env: { ...process.env, NUSUK_SEASON_STATUS: version === "old" ? "active" : "archived", VERCEL_ENV: "production" },
     });
   }
   browser = await chromium.launch(process.env.NUSUK_CHROME_CHANNEL ? { channel: process.env.NUSUK_CHROME_CHANNEL } : {});
@@ -47,8 +47,15 @@ for (const [cachedEntry, freshDocument] of [[false, true], [true, true], [false,
       const fresh = url.searchParams.has(marker);
       if (upgraded && html) navigations.push(fresh);
       const old = !upgraded || (html && (!fresh || !freshDocument));
+      // Isolate entry and winners-chunk skew while keeping shared runtime assets
+      // available to the cached entry, even when archive mode changes their hashes.
+      const sharedRuntime = pathname.startsWith("/assets/client-");
       try {
-        const asset = await readFile(join(builds[old ? "old" : "current"], pathname));
+        const asset = await readFile(join(builds[old ? "old" : "current"], pathname))
+          .catch(error => {
+            if (!old && sharedRuntime && error.code === "ENOENT") return readFile(join(builds.old, pathname));
+            throw error;
+          });
         response.writeHead(200, {
           "Content-Type": types[extname(pathname)] ?? "application/octet-stream",
           "Cache-Control": !upgraded && cachedEntry && /\/index-[\w-]+\.js$/.test(pathname)
@@ -92,9 +99,11 @@ for (const [cachedEntry, freshDocument] of [[false, true], [true, true], [false,
     });
     await page.waitForLoadState("load");
     if (freshDocument) {
-      await page.locator("#winners-title").waitFor({ state: "attached" });
+      await page.locator("#winners-history-title").waitFor({ state: "attached" });
+      await page.locator(".season-hero").waitFor();
       await page.waitForURL(location);
-      await page.locator("#browser h3").first().waitFor();
+      await page.locator("#browser .code-list summary").click();
+      await page.locator("#browser input[type=search]").waitFor();
     } else if (cachedEntry) {
       await page.locator("#browser h3").first().waitFor();
       assert.equal(await page.locator("#winners-title").count(), 0);
@@ -162,8 +171,10 @@ for (const prefix of ["index-", "Winners-"]) {
     assert.equal(await page.evaluate(async path => (await fetch(path)).status, asset), 404);
     assert.equal(requests.length, 1, "Chrome reused the 404 while the origin could serve 200");
     await page.goto(location);
-    await page.locator("#winners-title").waitFor({ state: "attached" });
-    await page.locator("#browser h3").first().waitFor();
+    await page.locator("#winners-history-title").waitFor({ state: "attached" });
+    await page.locator(".season-hero").waitFor();
+    await page.locator("#browser .code-list summary").click();
+    await page.locator("#browser input[type=search]").waitFor();
     await page.waitForURL(location);
     assert.deepEqual(pages, [false, true]);
     assert.deepEqual(requests.map(request => request.status), [404, 200]);

@@ -4,7 +4,7 @@ export const id = {
   channelTitle: "Komunitas Nusuk Codes Hub di WhatsApp",
   channelAction: "Ikuti saluran WhatsApp",
   channelActive: "Di saluran komunitas ini, kami membagikan kabar tantangan, pengumuman pemenang yang telah diverifikasi, serta kabar jika ada pengumuman resmi tentang tantangan baru.",
-  channelArchived: "Tetap terhubung dengan komunitas kami. Kami akan berbagi kabar jika Nusuk resmi mengumumkan tantangan baru.",
+  channelArchived: "Tetap terhubung dengan komunitas Nusuk Codes Hub.",
   "historySynced": "Riwayat Anda diperbarui dari tab lain.",
   "tinyProgress": "Kurang dari 0,1%",
   "triedNotice": "Ditandai sebagai percobaan lokal, bukan bukti bahwa kode berhasil.",

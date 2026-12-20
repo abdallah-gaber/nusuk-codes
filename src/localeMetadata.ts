@@ -6,7 +6,7 @@ export function localeMetadata(language: Language, archived = false) {
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
   const canonical = `${SITE_URL}/${language}/`;
   const labels = archiveLabels[language];
-  const title = archived ? `${labels.status} · ${t("brand")}` : t("pageTitle");
+  const title = archived ? `${labels.title} · ${t("brand")}` : t("pageTitle");
   const socialTitle = archived ? title : t("socialTitle");
   const description = archived ? labels.description : t("pageDescription");
   const socialDescription = archived ? labels.description : t("socialDescription");
@@ -54,7 +54,7 @@ export function staticIntroduction(language: Language, archived = false) {
     const labels = archiveLabels[language];
     return '<main class="static-intro"><h1>' + t("brand") + "</h1><h2>" + escapeHtml(labels.title) +
       "</h2><p>" + escapeHtml(labels.description) + "</p><p>" + escapeHtml(labels.thanks) +
-      "</p><p>" + escapeHtml(labels.farewell) + "</p><p>" + t("footerDisclaimer") + "</p>" + archiveLink + '<nav aria-label="' + t("language") + '">' + links + "</nav></main>";
+      "</p><p>" + escapeHtml(labels.farewell) + "</p><p>" + escapeHtml(labels.codeNotice) + "</p><p>" + t("footerDisclaimer") + "</p>" + archiveLink + '<nav aria-label="' + t("language") + '">' + links + "</nav></main>";
   }
   const steps = [1, 2, 3].map((number) => {
     const title = ("step" + number + "Title") as Parameters<typeof translate>[1];
